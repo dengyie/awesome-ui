@@ -424,7 +424,7 @@ def fetch_category(token, cat, queries):
     img_i = 0
     for kind, query, platform in queries:
         print(f"[{cat}] {kind}: {query[:60]}...")
-        data = search(token, kind, query, platform)
+        data = search(token, kind, query, platform, limit=16)
         entries = data.get("screens") or data.get("flows") or data.get("sections") or []
         all_results.append({"kind": kind, "query": query, "results": data})
         for e in entries:
