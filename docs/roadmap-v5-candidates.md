@@ -34,7 +34,19 @@
 | `media/27_Suno.png` | 播放列表页（渐变封面 + 曲目行 + Remix 下拉 + 底部播放条 + Queue 面板） | `#206 AudioPlaylistPage`（本就是 Suno audio workspace pattern 实现） | 同构，skip |
 | `lists/33_Notion_Mail.png` | 邮件保存视图（筛选 chips + 时间分桶 + 未读计数侧栏） | chips ≈ `#58 FilterBar` + 保存视图 ≈ `#230 TableSavedViews` + 邮件行 ≈ `#75 InboxList` | 组合模式不立项；时间分桶组头记 InboxList 增强注记 |
 | `billing/32_Navan.png` | 支付方式管理（personal/corporate 分组卡 + 默认单选 + 编辑/删除） | `#120 PaymentMethodCard`（brand tile + 掩码号 + Change/Add） | 变体组合，skip |
-| `agent/25_Browserbase.png` | （190KB 超 WebP 图片预算未能查看） | — | 待下轮换样本复查 |
+| `agent/25_Browserbase.png` | Agent run 详情（goal+status+run-id+步骤流 Prompt/Reason/Tool+HTTP probe 列表+Result JSON） | `#214 AgentRunLog` / `#223 AgentSessionTimeline` / `#212 SessionDiagnosticsPanel` 高度疑似覆盖 | **P2 待深查**（2026-11-30 经 PIL 降采样后复查，与三既有 agent-ops 组件边界需逐 prop 对照后再定） |
+
+**方法论补记（2026-11-30）**：超过图片预算的大 WebP 样张可用 PIL 降采样转存后查看（`Image.thumbnail` → PNG），Browserbase 样张经此路径解锁——此前"超预算=不可查"的样本不再是死区。
+
+## 已消费批次 v5.2.0（InboxList 时间分桶增强 → #75，v3.14.0，2026-11-30）
+
+上文 skip 表中 Notion Mail 行的"时间分桶组头记 InboxList 增强注记"已消费：
+
+- **实现**：#75 `InboxList` 三端加 `bucket?: string` 字段——相邻行 bucket 值变化处渲染 sticky 大写组头（Notion Mail Yesterday/Last 7 days/Last 30 days 模式）；无 bucket 字段保持平铺（向后兼容）；行分隔从 divide-y 改 per-row `border-t first:border-t-0` 以便组头干净穿插。
+- **测试**：`tests/new-components68` 三件套 8 项（react 2 / vue 2 / vanilla 4 含 XSS 转义与 select 回归），957→**965 全绿** + typecheck 过（react 侧 bucketLabel 中间变量解决 TS 收窄）。
+- **Gallery**：section-75 demo 四行消息带三桶组头 + 副标题加 Time Buckets + 头部落款徽章 v3.14.0（261 refs）。
+- **账本/文档**：#75 desc 更新 + llms-full 重建 + registry regen 幂等 + SKILL #75 节 + README 行。
+- **零重叠论证**：#58 FilterBar 是筛选 chips（下拉选项多选），#75 此前无分组能力；`bucket` 字段为纯展示分组，不引入查询语义。
 
 ## 已消费批次 v5.1.0（骨架屏批，#262，2026-11-30）
 
