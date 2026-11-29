@@ -206,10 +206,10 @@ When user requests AI chat, assistant, agent dashboard, or canvas interfaces:
    - Vue 3: vue/StatCard.vue
    - Vanilla: vanilla/StatCard.js (custom element `<stat-card>`)
 
-33. DataTable: Data table with sortable columns (clickable headers), right-aligned numeric cells, hover-revealed row actions, optional multi-select with floating batch-action bar, and empty state.
+33. DataTable: Data table with sortable columns (clickable headers), right-aligned numeric cells, hover-revealed row actions, optional multi-select with floating batch-action bar, optional inline cell editing (click an editable-column cell to edit in place; Enter/blur commits firing cell-commit {rowIndex,key,value,row}, Esc cancels) and empty state.
    - React: react/DataTable.tsx
    - Vue 3: vue/DataTable.vue
-   - Vanilla: vanilla/DataTable.js (custom element `<data-table>`, `columns`/`rows`/`actions` properties, events `sort`/`action`/`batch`)
+   - Vanilla: vanilla/DataTable.js (custom element `<data-table>`, `columns`/`rows`/`actions` properties, `editable-columns` attribute or `editableColumns` property, events `sort`/`action`/`batch`/`cell-commit`)
 
 34. AgentRunLog: Agent execution log with status timeline (pending/running/done/error icons + connector line), duration chip, click-to-expand dark terminal detail block, and done/total counter.
    - React: react/AgentRunLog.tsx

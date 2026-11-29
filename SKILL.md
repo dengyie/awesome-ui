@@ -275,9 +275,9 @@ awesome-ui/
 - **特性**: 正 delta 显示 `+N%` 配 trending-up/emerald，负值配 trending-down/red；无 `trend` 时不渲染 sparkline。
 
 ### 33. `DataTable` (数据表)
-- **Props**: `columns: Array<{ key, label, align?, width? }>`, `rows: Record<string, any>[]`, `selectable?: boolean`, `onSort?: (key, direction) => void`, `actions?: Array<{ label, icon?, onClick }>`, `emptyText?: string`, `className?: string`
-- **Vanilla 用法**: `<data-table selectable>`，`columns`/`rows`/`actions` 属性注入；事件 `sort` / `action` / `batch`
-- **特性**: 无 `onSort` 时内置升/降序；数字列右对齐 + `tabular-nums`；行操作 `group-hover` 才显现；多选时底部 `fixed bottom-6` 胶囊批量条。
+- **Props**: `columns: Array<{ key, label, align?, width? }>`, `rows: Record<string, any>[]`, `selectable?: boolean`, `onSort?: (key, direction) => void`, `actions?: Array<{ label, icon?, onClick }>`, `emptyText?: string`, `editableColumns?: string[]`, `onCellCommit?(rowIndex, key, value, row)`, `className?: string`
+- **Vanilla 用法**: `<data-table selectable>`，`columns`/`rows`/`actions` 属性注入；`editable-columns="price"` 属性或 `editableColumns` property 开启行内编辑；事件 `sort` / `action` / `batch` / `cell-commit` detail {rowIndex,key,value,row}
+- **特性**: 无 `onSort` 时内置升/降序；数字列右对齐 + `tabular-nums`；行操作 `group-hover` 才显现；多选时底部 `fixed bottom-6` 胶囊批量条；行内编辑（v3.12.0）：editable 列单元格点状下划线示意，点击切换 violet 焦点输入框，Enter/blur 提交（内部 edits overlay 即时生效并派发 cell-commit，rowIndex 为 `rows` 原始下标）、Esc 取消，排序后编辑仍按行对象引用对位。
 
 ### 34. `AgentRunLog` (Agent 执行日志)
 - **Props**: `steps: Array<{ id, label, status: 'pending'|'running'|'done'|'error', detail?, durationMs? }>`, `title?: string`, `autoExpandRunning?: boolean`, `className?: string`

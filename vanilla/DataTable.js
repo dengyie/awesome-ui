@@ -13,7 +13,7 @@ const alignClass = (align) => (align === 'right' ? 'text-right' : align === 'cen
 
 export class DataTableElement extends HTMLElement {
   static get observedAttributes() {
-    return ['columns', 'rows', 'selectable', 'empty-text'];
+    return ['columns', 'rows', 'selectable', 'empty-text', 'editable-columns'];
   }
 
   constructor() {
@@ -23,6 +23,8 @@ export class DataTableElement extends HTMLElement {
     this._sortKey = null;
     this._sortDir = 'asc';
     this._selected = new Set();
+    this._edits = {};
+    this._editing = null;
   }
 
   connectedCallback() {
@@ -71,6 +73,19 @@ export class DataTableElement extends HTMLElement {
     this.render();
   }
 
+  get editableColumns() {
+    if (this._editableColumnsProp) return this._editableColumnsProp;
+    return (this.getAttribute('editable-columns') || '')
+      .split(',')
+      .map((key) => key.trim())
+      .filter(Boolean);
+  }
+
+  set editableColumns(value) {
+    this._editableColumnsProp = Array.isArray(value) ? value : [];
+    this.render();
+  }
+
   get selectable() {
     return this.hasAttribute('selectable') && this.getAttribute('selectable') !== 'false';
   }
@@ -84,8 +99,8 @@ export class DataTableElement extends HTMLElement {
     if (this.className !== next) this.className = next;
   }
 
-  _sortedRows() {
-    const rows = this.rows;
+  _sortedRows(sourceRows) {
+    const rows = sourceRows;
     if (!this._sortKey) return rows;
     const dir = this._sortDir === 'asc' ? 1 : -1;
     return [...rows].sort((a, b) => {
@@ -96,9 +111,39 @@ export class DataTableElement extends HTMLElement {
     });
   }
 
+  _isEditable(key) {
+    return this.editableColumns.includes(key);
+  }
+
+  _startEdit(origIndex, key) {
+    const row = (this._sourceRows || [])[origIndex];
+    if (!row) return;
+    const current = (this._edits[origIndex] && this._edits[origIndex][key]) ?? String(row[key] ?? '—');
+    this._editing = { rowIndex: origIndex, key, draft: current };
+    this.render();
+  }
+
+  _commitEdit() {
+    const cur = this._editing;
+    if (!cur) return;
+    this._editing = null;
+    this._edits[cur.rowIndex] = { ...(this._edits[cur.rowIndex] || {}), [cur.key]: cur.draft };
+    this.render();
+    this.dispatchEvent(new CustomEvent('cell-commit', {
+      detail: { rowIndex: cur.rowIndex, key: cur.key, value: cur.draft, row: (this._sourceRows || [])[cur.rowIndex] },
+    }));
+  }
+
+  _cancelEdit() {
+    this._editing = null;
+    this.render();
+  }
+
   render() {
     const columns = this.columns;
-    const rows = this._sortedRows();
+    const sourceRows = this.rows;
+    this._sourceRows = sourceRows;
+    const rows = this._sortedRows(sourceRows);
     const actions = this.actions;
     const emptyText = this.getAttribute('empty-text') || 'No results';
     const selectable = this.selectable;
@@ -122,11 +167,26 @@ export class DataTableElement extends HTMLElement {
         ? `<tr><td colspan="${columns.length + (selectable ? 1 : 0) + (actions.length ? 1 : 0)}" class="px-3 py-10 text-center text-zinc-400 dark:text-zinc-500">${escapeAttribute(emptyText)}</td></tr>`
         : rows
             .map((row, index) => {
+              const origIndex = sourceRows.indexOf(row);
               const cells = columns
-                .map(
-                  (column) =>
-                    `<td class="px-3 py-2 text-zinc-700 dark:text-zinc-200 ${alignClass(column.align)} ${column.align === 'right' ? 'tabular-nums' : ''}">${escapeAttribute(row[column.key] ?? '—')}</td>`
-                )
+                .map((column) => {
+                  const align = `${alignClass(column.align)} ${column.align === 'right' ? 'tabular-nums' : ''}`;
+                  const display = escapeAttribute(
+                    (this._edits[origIndex] && this._edits[origIndex][column.key]) ?? row[column.key] ?? '—'
+                  );
+                  const editingThis =
+                    this._isEditable(column.key) &&
+                    this._editing &&
+                    this._editing.rowIndex === origIndex &&
+                    this._editing.key === column.key;
+                  if (editingThis) {
+                    return `<td class="px-3 py-2 text-zinc-700 dark:text-zinc-200 ${align}"><input type="text" data-cell-input="${escapeAttribute(column.key)}" value="${escapeAttribute(this._editing.draft)}" aria-label="Edit ${escapeAttribute(column.label)}" class="w-full min-w-24 rounded border border-violet-400 bg-white px-1.5 py-0.5 text-xs text-zinc-800 outline-none ring-2 ring-violet-200 dark:border-violet-600 dark:bg-zinc-900 dark:text-zinc-100 dark:ring-violet-900" /></td>`;
+                  }
+                  if (this._isEditable(column.key)) {
+                    return `<td class="px-3 py-2 text-zinc-700 dark:text-zinc-200 ${align}"><button type="button" data-cell-editable="${escapeAttribute(column.key)}" data-cell-row="${origIndex}" title="Click to edit" class="-mx-1 rounded px-1 py-0.5 text-left underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:bg-zinc-100 dark:decoration-zinc-600 dark:hover:bg-zinc-800">${display}</button></td>`;
+                  }
+                  return `<td class="px-3 py-2 text-zinc-700 dark:text-zinc-200 ${align}">${display}</td>`;
+                })
                 .join('');
               const checkbox = selectable
                 ? `<td class="px-3 py-2"><input type="checkbox" data-row="${index}" ${this._selected.has(index) ? 'checked' : ''} aria-label="Select row ${index + 1}" class="h-3.5 w-3.5 rounded border-zinc-300 dark:border-zinc-600 accent-indigo-600" /></td>`
@@ -219,6 +279,24 @@ export class DataTableElement extends HTMLElement {
         this._selected = new Set();
         this.render();
       });
+
+    this.querySelectorAll('[data-cell-editable]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._startEdit(Number(btn.getAttribute('data-cell-row')), btn.getAttribute('data-cell-editable'));
+      });
+    });
+
+    this.querySelectorAll('input[data-cell-input]').forEach((input) => {
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') this._commitEdit();
+        else if (event.key === 'Escape') this._cancelEdit();
+      });
+      input.addEventListener('input', () => {
+        if (this._editing) this._editing.draft = input.value;
+      });
+      input.addEventListener('blur', () => this._commitEdit());
+      input.focus();
+    });
   }
 }
 

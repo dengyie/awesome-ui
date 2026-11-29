@@ -23,6 +23,10 @@ export interface DataTableProps {
   onSort?: (key: string, direction: "asc" | "desc") => void;
   actions?: DataTableAction[];
   emptyText?: string;
+  /** column keys whose cells are inline-editable (click to edit, Enter/blur commits, Esc cancels) */
+  editableColumns?: string[];
+  /** fired on commit with the row's original index in `rows`, column key, new value and the row itself */
+  onCellCommit?: (rowIndex: number, key: string, value: string, row: DataTableRow) => void;
   className?: string;
 }
 
@@ -36,11 +40,38 @@ export const DataTable: React.FC<DataTableProps> = ({
   onSort,
   actions = [],
   emptyText = "No results",
+  editableColumns = [],
+  onCellCommit,
   className = "",
 }) => {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [edits, setEdits] = useState<Record<number, Record<string, string>>>({});
+  const [editing, setEditing] = useState<{ rowIndex: number; key: string; draft: string } | null>(null);
+  const editingRef = React.useRef(editing);
+  editingRef.current = editing;
+
+  const isEditable = (key: string) => editableColumns.includes(key);
+
+  const startEdit = (rowIndex: number, key: string, current: string) => {
+    setEditing({ rowIndex, key, draft: current });
+  };
+
+  const commitEdit = () => {
+    const cur = editingRef.current;
+    if (!cur) return;
+    editingRef.current = null;
+    setEditing(null);
+    setEdits((prev) => ({ ...prev, [cur.rowIndex]: { ...prev[cur.rowIndex], [cur.key]: cur.draft } }));
+    const row = rows[cur.rowIndex];
+    onCellCommit?.(cur.rowIndex, cur.key, cur.draft, row);
+  };
+
+  const cancelEdit = () => {
+    editingRef.current = null;
+    setEditing(null);
+  };
 
   const sortedRows = useMemo(() => {
     if (onSort || !sortKey) return rows;
@@ -124,7 +155,9 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </td>
               </tr>
             )}
-            {sortedRows.map((row, index) => (
+            {sortedRows.map((row, index) => {
+              const originalIndex = rows.indexOf(row);
+              return (
               <tr
                 key={index}
                 className="group hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
@@ -140,16 +173,53 @@ export const DataTable: React.FC<DataTableProps> = ({
                     />
                   </td>
                 )}
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={`px-3 py-2 text-zinc-700 dark:text-zinc-200 ${alignClass(column.align)} ${
-                      column.align === "right" ? "tabular-nums" : ""
-                    }`}
-                  >
-                    {String(row[column.key] ?? "—")}
-                  </td>
-                ))}
+                {columns.map((column) => {
+                  const display = edits[originalIndex]?.[column.key] ?? String(row[column.key] ?? "—");
+                  const editingThis =
+                    isEditable(column.key) &&
+                    editing &&
+                    editing.rowIndex === originalIndex &&
+                    editing.key === column.key;
+                  return (
+                    <td
+                      key={column.key}
+                      className={`px-3 py-2 text-zinc-700 dark:text-zinc-200 ${alignClass(column.align)} ${
+                        column.align === "right" ? "tabular-nums" : ""
+                      }`}
+                    >
+                      {editingThis ? (
+                        <input
+                          type="text"
+                          data-cell-input={column.key}
+                          value={editing.draft}
+                          aria-label={`Edit ${column.label}`}
+                          onChange={(event) =>
+                            setEditing({ rowIndex: originalIndex, key: column.key, draft: event.target.value })
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") commitEdit();
+                            else if (event.key === "Escape") cancelEdit();
+                          }}
+                          onBlur={commitEdit}
+                          autoFocus
+                          className="w-full min-w-24 rounded border border-violet-400 bg-white px-1.5 py-0.5 text-xs text-zinc-800 outline-none ring-2 ring-violet-200 dark:border-violet-600 dark:bg-zinc-900 dark:text-zinc-100 dark:ring-violet-900"
+                        />
+                      ) : isEditable(column.key) ? (
+                        <button
+                          type="button"
+                          data-cell-editable={column.key}
+                          title="Click to edit"
+                          onClick={() => startEdit(originalIndex, column.key, display)}
+                          className="-mx-1 rounded px-1 py-0.5 text-left underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:bg-zinc-100 dark:decoration-zinc-600 dark:hover:bg-zinc-800"
+                        >
+                          {display}
+                        </button>
+                      ) : (
+                        display
+                      )}
+                    </td>
+                  );
+                })}
                 {actions.length > 0 && (
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -169,7 +239,8 @@ export const DataTable: React.FC<DataTableProps> = ({
                   </td>
                 )}
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

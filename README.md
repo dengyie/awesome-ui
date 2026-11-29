@@ -65,7 +65,7 @@ Gallery 左侧 TOC 已内置「分类下拉筛选 + 分类色点 + 每个 sectio
 | **`AgentTaskChecklist`** | Agent 任务清单 | 进度计数、状态图标（含 active 旋转）、点击切换完成态 |
 | **`PricingTable`** | SaaS 定价表 | 三列计划卡、推荐列 ring 高亮 + "Most popular" 徽章、✓ 功能清单 |
 | **`StatCard`** | 仪表盘统计卡 | 大数字、环比升降色、零依赖 SVG 迷你趋势线 |
-| **`DataTable`** | 数据表 | 列表头排序、数字右对齐、hover 行操作、多选浮动批量条 |
+| **`DataTable`** | 数据表 | 列表头排序、数字右对齐、hover 行操作、多选浮动批量条、行内单元格编辑（editableColumns + cell-commit，v3.12.0）|
 | **`AgentRunLog`** | Agent 执行日志 | 状态时间线 + 连接线、耗时、可展开深色终端详情 |
 | **`AuthForm`** | 登录/注册表单 | SSO 供应商按钮（图/首字母兜底）、"or" 分隔、行内错误、提交 loading |
 | **`SettingsPanel`** | 设置页框架 | 左侧锚点导航（active 高亮）+ 右侧分节卡片、行内操作、底部 Save 行 |

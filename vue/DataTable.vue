@@ -33,7 +33,13 @@
             </td>
             <td v-for="column in columns" :key="column.key"
               :class="['px-3 py-2 text-zinc-700 dark:text-zinc-200', alignClass(column.align), column.align === 'right' ? 'tabular-nums' : '']">
-              {{ row[column.key] ?? '—' }}
+              <input v-if="editingThisCell(row, column.key)" type="text" :data-cell-input="column.key" v-model="editing.draft"
+                :aria-label="`Edit ${column.label}`" class="w-full min-w-24 rounded border border-violet-400 bg-white px-1.5 py-0.5 text-xs text-zinc-800 outline-none ring-2 ring-violet-200 dark:border-violet-600 dark:bg-zinc-900 dark:text-zinc-100 dark:ring-violet-900"
+                @keydown.enter="commitEdit" @keydown.escape="cancelEdit" @blur="commitEdit" autofocus />
+              <button v-else-if="isEditable(column.key)" type="button" :data-cell-editable="column.key" title="Click to edit"
+                class="-mx-1 rounded px-1 py-0.5 text-left underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:bg-zinc-100 dark:decoration-zinc-600 dark:hover:bg-zinc-800"
+                @click="startEdit(row, column.key)">{{ displayValue(row, column.key) }}</button>
+              <template v-else>{{ displayValue(row, column.key) }}</template>
             </td>
             <td v-if="actions.length" class="px-3 py-2">
               <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -80,11 +86,19 @@ const props = withDefaults(defineProps<{
   onSort?: (key: string, direction: 'asc' | 'desc') => void;
   actions?: DataTableAction[];
   emptyText?: string;
-}>(), { selectable: false, actions: () => [], emptyText: 'No results' });
+  editableColumns?: string[];
+}>(), { selectable: false, actions: () => [], emptyText: 'No results', editableColumns: () => [] });
+
+const emit = defineEmits<{
+  (e: 'sort', detail: { key: string; direction: 'asc' | 'desc' }): void;
+  (e: 'cell-commit', detail: { rowIndex: number; key: string; value: string; row: DataTableRow }): void;
+}>();
 
 const sortKey = ref<string | null>(null);
 const sortDir = ref<'asc' | 'desc'>('asc');
 const selected = ref(new Set<number>());
+const edits = ref<Record<number, Record<string, string>>>({});
+const editing = ref<{ rowIndex: number; key: string; draft: string } | null>(null);
 
 const alignClass = (align?: DataTableColumn['align']) =>
   align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left';
@@ -105,6 +119,7 @@ const allSelected = computed(() => sortedRows.value.length > 0 && selected.value
 const toggleSort = (key: string) => {
   const nextDir = sortKey.value === key && sortDir.value === 'asc' ? 'desc' : 'asc';
   sortKey.value = key; sortDir.value = nextDir; props.onSort?.(key, nextDir);
+  emit('sort', { key, direction: nextDir });
 };
 const sortIcon = (key: string) => (sortKey.value === key ? (sortDir.value === 'asc' ? 'arrow-up' : 'arrow-down') : 'chevron-down');
 const toggleAll = () => { selected.value = allSelected.value ? new Set() : new Set(sortedRows.value.map((_, i) => i)); };
@@ -117,4 +132,27 @@ const runBatch = (action: DataTableAction) => {
   selected.value.forEach((index) => action.onClick(sortedRows.value[index]));
   selected.value = new Set();
 };
+
+const isEditable = (key: string) => props.editableColumns.includes(key);
+const originalIndexOf = (row: DataTableRow) => props.rows.indexOf(row);
+const displayValue = (row: DataTableRow, key: string) => {
+  const origIndex = originalIndexOf(row);
+  return edits.value[origIndex]?.[key] ?? String(row[key] ?? '—');
+};
+const editingThisCell = (row: DataTableRow, key: string) => {
+  if (!isEditable(key) || !editing.value) return false;
+  return editing.value.rowIndex === originalIndexOf(row) && editing.value.key === key;
+};
+const startEdit = (row: DataTableRow, key: string) => {
+  if (!isEditable(key)) return;
+  editing.value = { rowIndex: originalIndexOf(row), key, draft: displayValue(row, key) };
+};
+const commitEdit = () => {
+  const cur = editing.value;
+  if (!cur) return;
+  editing.value = null;
+  edits.value = { ...edits.value, [cur.rowIndex]: { ...edits.value[cur.rowIndex], [cur.key]: cur.draft } };
+  emit('cell-commit', { rowIndex: cur.rowIndex, key: cur.key, value: cur.draft, row: props.rows[cur.rowIndex] });
+};
+const cancelEdit = () => { editing.value = null; };
 </script>

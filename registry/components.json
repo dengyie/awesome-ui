@@ -943,11 +943,12 @@
         "keyboard",
         "table"
       ],
-      "desc": "Data table with sortable columns (clickable headers), right-aligned numeric cells, hover-revealed row actions, optional multi-select with floating batch-action bar, and empty state.",
+      "desc": "Data table with sortable columns (clickable headers), right-aligned numeric cells, hover-revealed row actions, optional multi-select with floating batch-action bar, optional inline cell editing (click an editable-column cell to edit in place; Enter/blur commits firing cell-commit {rowIndex,key,value,row}, Esc cancels) and empty state.",
       "aliases": [
         "data table",
         "表格",
         "排序",
+        "编辑",
         "批量",
         "批处理"
       ],
@@ -956,7 +957,9 @@
           "actions",
           "className",
           "columns",
+          "editableColumns",
           "emptyText",
+          "onCellCommit",
           "onSort",
           "rows",
           "selectable"
@@ -964,6 +967,7 @@
         "events": [
           "action",
           "batch",
+          "cell-commit",
           "sort"
         ]
       }
