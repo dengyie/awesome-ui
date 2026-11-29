@@ -44,7 +44,7 @@ if [[ "${1:-}" == "--rollback" ]]; then
   run_ssh "set -e; [ -d $WEBROOT.old ] || { echo 'no site.old to roll back to'; exit 1; };
     mv $WEBROOT $WEBROOT.failed && mv $WEBROOT.old $WEBROOT && echo 'rollback done'"
   say "Verify public site"
-  curl -sf -o /dev/null -w 'HTTP %{http_code}\n' "$URL/?nocache=$(date +%s)"
+  curl -sf --max-time 30 -o /dev/null -w 'HTTP %{http_code}\n' "$URL/?nocache=$(date +%s)"
   echo "Rollback complete. Re-run 'bash tools/deploy.sh' after fixing the bad release."
   exit 0
 fi
@@ -84,8 +84,12 @@ NOCACHE="nocache_$(date +%s)_$RANDOM"
 # md5sum of the encoded bytes never matches the on-disk file (2026-11-27 round
 # tripped on this — SSH-side verification with --compressed proved all three
 # copies identical while this script reported a false mismatch).
-PUBLIC_MD5=$(curl -s --compressed "$URL/index.html?$NOCACHE" | md5sum | awk '{print $1}')
-HTTP_CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL/?$NOCACHE")
+# --max-time is mandatory too: a hung public fetch (egress outage) must fail
+# fast into the "network issue" branch below, not block the script forever —
+# the atomic swap is already done by this point, so a hang only wastes the
+# observation window (2026-11-30 round: script sat >10min on a dead egress).
+PUBLIC_MD5=$(curl -s --compressed --max-time 30 "$URL/index.html?$NOCACHE" | md5sum | awk '{print $1}')
+HTTP_CODE=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' "$URL/?$NOCACHE")
 
 printf '  local   %s\n  server  %s\n  public  %s  (HTTP %s)\n' \
   "$LOCAL_MD5" "$SERVER_MD5" "$PUBLIC_MD5" "$HTTP_CODE"
@@ -107,7 +111,7 @@ fi
 # --- spot checks + cleanup ---------------------------------------------------
 say "Spot checks: component sources + llms.txt"
 for p in "llms.txt" "llms-full.txt" "react/UiIcon.tsx" "vanilla/UiIcon.js" "vue/UiIcon.vue"; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/$p?$NOCACHE")
+  code=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' "$URL/$p?$NOCACHE")
   echo "  $p -> $code"
   [[ "$code" == "200" ]] || { echo "FAIL: $p returned $code"; exit 1; }
 done
