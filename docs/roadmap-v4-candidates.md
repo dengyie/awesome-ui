@@ -104,7 +104,7 @@
 
 - **实现**：#260 `InsightReviewQueue`（agent-ops，tags panel/badge/list）+ #261 `VersionHistoryPanel`（data-display，tags panel/timeline/avatar）三端 6 文件，零 UiIcon 依赖（延续 #257-259 批惯例）。
 - **账本**：llms.txt #260-261（**262 条目 0..261**，`tools/check_llms_ledger.py` OK）+ llms-full 全量重建（780→**786 文件**，glob 含 `.ts` 变体）。
-- **registry**：components.json version 1.2.0→**1.3.0**、count 262；gen_registry_aliases/api/embed/roster 四连跑全绿；`tools/gen_registry_aliases.py` 新增 2 条策展 GROUPS（ReviewQueue→审核/队列、VersionHistory→版本历史/历史版本），别名 1117→1136。
+- **registry**：components.json count 262；gen_registry_aliases/api/embed/roster 四连跑全绿；`tools/gen_registry_aliases.py` 新增 2 条策展 GROUPS（ReviewQueue→审核/队列、VersionHistory→版本历史/历史版本），别名 1117→1136。**勘误（2026-11-30 v5 轮发现）**：本文原记 "version 1.2.0→1.3.0" 有误——components.json 的 `version` 字段是 **registry schema 版本**（gen_registry_aliases/gen_registry_api 硬编码守护，check_registry 只校验存在性），非批次版本；schema 未变应保持 1.2.0。v5 轮已根治两生成器的硬编码重置陷阱（`reg.get("version") or "1.2.0"`），本条勘误同步 v5 报告。
 - **Gallery**：section-260/261（h2 "251 ·"/"252 ·" 延续无独立 section 组件偏移 9 的既有编号）+ demo（变量后缀 51）+ `?v=3.10.0`→`?v=3.11.0`（258 refs）+ 头部落款徽章 v3.11.0（历史 sections 落款徽章保留各自版本）。
 - **测试**：`tests/new-components65` 三件套 19 项，**915→934 全绿 + strict typecheck 过**。
 - **SKILL.md**：#260-261 三节 + 全库计数 7 处同步（262/786/934）+ roster 生成器同步（agent-ops 31→32、data-display 39→40）；README 表格 +2 行。

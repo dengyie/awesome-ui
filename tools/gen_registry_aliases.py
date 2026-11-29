@@ -116,6 +116,7 @@ GROUPS = [
     (["library"], ["素材库"], r"PromptLibrary"),
     (["review queue", "triage", "审核队列"], ["审核", "队列"], r"ReviewQueue"),
     (["version history", "restore version", "版本历史"], ["版本历史", "历史版本"], r"VersionHistory"),
+    (["skeleton", "loading placeholder", "加载占位", "加载骨架"], ["骨架屏", "加载占位"], r"Skeleton"),
 ]
 
 # Capability aliases: functional VERBS ("能排序的表格", "可拖拽的看板") are
@@ -210,7 +211,7 @@ def main() -> int:
         c["aliases"] = al
         stats["alias_total"] += len(al)
 
-    reg["version"] = "1.1.0"
+    reg["version"] = reg.get("version") or "1.2.0"
     COMPONENTS.write_text(
         json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

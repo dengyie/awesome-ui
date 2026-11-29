@@ -2,7 +2,7 @@
   "version": "1.2.0",
   "updated": "2026-11-21",
   "$comment": "awesome-ui component registry — one entry per ledger component (llms.txt 0..N). category is a single taxonomy id; tags are multi-value facet ids. Validated by tools/check_registry.py. Keep in sync with llms.txt on every new component batch.",
-  "count": 262,
+  "count": 263,
   "components": [
     {
       "n": 0,
@@ -8214,6 +8214,35 @@
           "version-restore",
           "version-select"
         ]
+      }
+    },
+    {
+      "n": 262,
+      "name": "SkeletonChatScreen",
+      "category": "feedback",
+      "tags": [
+        "animated",
+        "list"
+      ],
+      "desc": "chat loading skeleton — gray pulse placeholders for a conversation list (avatar circle + two bars per row) and a message thread (avatar + alternating bubble bars with varied widths); variant two-pane/thread/list with row counts and animated toggle, aria-hidden static markup (no events).",
+      "aliases": [
+        "skeleton chat screen",
+        "聊天",
+        "对话",
+        "loading placeholder",
+        "加载占位",
+        "加载骨架",
+        "骨架屏"
+      ],
+      "api": {
+        "props": [
+          "animated",
+          "className",
+          "listRows",
+          "threadRows",
+          "variant"
+        ],
+        "events": []
       }
     }
   ]

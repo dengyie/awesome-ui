@@ -1163,3 +1163,7 @@ When user requests AI chat, assistant, agent dashboard, or canvas interfaces:
    - React: react/VersionHistoryPanel.tsx
    - Vue 3: vue/VersionHistoryPanel.vue
    - Vanilla: vanilla/VersionHistoryPanel.js (custom element `<version-history-panel>`, attributes `title`/`restore-label`/`empty-text`/`selected-id`; properties `versions` [{id,author,avatarUrl,initials,time,summary,current}]; events `version-select`/`version-restore`)
+262. SkeletonChatScreen: chat loading skeleton — gray pulse placeholders for a conversation list (avatar circle + two bars per row) and a message thread (avatar + alternating bubble bars with varied widths); variant two-pane/thread/list with row counts and animated toggle, aria-hidden static markup (no events).
+   - React: react/SkeletonChatScreen.tsx
+   - Vue 3: vue/SkeletonChatScreen.vue
+   - Vanilla: vanilla/SkeletonChatScreen.js (custom element `<skeleton-chat-screen>`, attributes `variant` ('two-pane'|'thread'|'list')/`list-rows`/`thread-rows`/`animated`; no properties, no events)

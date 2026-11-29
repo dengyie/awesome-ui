@@ -1,6 +1,6 @@
 # awesome-ui: full component sources
 
-> Single-file bundle of all 786 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
+> Single-file bundle of all 789 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
 
 ## react\AIInlineMenu.tsx
 
@@ -27447,6 +27447,94 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
 );
 
 export default SiteFooter;
+```
+
+## react\SkeletonChatScreen.tsx
+
+```tsx
+import React from "react";
+
+export interface SkeletonChatScreenProps {
+  /** 'two-pane' renders conversation list + thread; 'thread'/'list' render one pane */
+  variant?: "two-pane" | "thread" | "list";
+  listRows?: number;
+  threadRows?: number;
+  animated?: boolean;
+  className?: string;
+}
+
+const BAR_WIDTHS = ["w-3/4", "w-1/2", "w-2/3", "w-5/6"];
+
+const bar = (key: string, width: string, animated: boolean) => (
+  <span
+    key={key}
+    data-skeleton-bar
+    className={`h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-700 ${width} ${animated ? "animate-pulse" : ""}`}
+  />
+);
+
+const avatar = (animated: boolean, size = "h-8 w-8") => (
+  <span
+    data-skeleton-avatar
+    className={`${size} shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700 ${animated ? "animate-pulse" : ""}`}
+  />
+);
+
+const ListRows = ({ rows, animated }: { rows: number; animated: boolean }) => (
+  <div data-skeleton-chat-list className="divide-y divide-zinc-100 dark:divide-zinc-800">
+    {Array.from({ length: rows }).map((_, index) => (
+      <div key={index} data-skeleton-chat-row={index} className="flex items-center gap-3 px-3 py-3">
+        {avatar(animated)}
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          {bar(`l${index}-a`, "w-1/3", animated)}
+          {bar(`l${index}-b`, BAR_WIDTHS[index % BAR_WIDTHS.length], animated)}
+        </span>
+      </div>
+    ))}
+  </div>
+);
+
+const ThreadRows = ({ rows, animated }: { rows: number; animated: boolean }) => (
+  <div data-skeleton-chat-thread className="flex flex-col gap-4 px-3 py-4">
+    {Array.from({ length: rows }).map((_, index) => (
+      <div key={index} data-skeleton-chat-message={index} className={`flex items-start gap-3 ${index % 2 === 1 ? "flex-row-reverse" : ""}`}>
+        {avatar(animated)}
+        <span className={`flex max-w-[70%] flex-col gap-1.5 rounded-2xl bg-zinc-100 px-3 py-2.5 dark:bg-zinc-800 ${index % 2 === 1 ? "items-end" : "items-stretch"}`}>
+          {bar(`t${index}-a`, BAR_WIDTHS[index % BAR_WIDTHS.length], animated)}
+          {bar(`t${index}-b`, index % 3 === 0 ? "w-1/2" : "w-2/3", animated)}
+        </span>
+      </div>
+    ))}
+  </div>
+);
+
+export default function SkeletonChatScreen({
+  variant = "two-pane",
+  listRows = 8,
+  threadRows = 6,
+  animated = true,
+  className = "",
+}: SkeletonChatScreenProps) {
+  return (
+    <div
+      data-skeleton-chat
+      data-skeleton-chat-variant={variant}
+      aria-hidden="true"
+      className={`rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 ${className}`}
+    >
+      {(variant === "two-pane" || variant === "list") && (
+        <div className={`overflow-hidden ${variant === "two-pane" ? "md:w-56 md:border-r md:border-zinc-200 dark:md:border-zinc-800" : ""}`}>
+          <ListRows rows={listRows} animated={animated} />
+        </div>
+      )}
+      {(variant === "two-pane" || variant === "thread") && (
+        <div className="flex-1">
+          <ThreadRows rows={threadRows} animated={animated} />
+        </div>
+      )}
+    </div>
+  );
+}
 ```
 
 ## react\SourcesCitation.tsx
@@ -58254,6 +58342,80 @@ const statusTone: Record<string, string> = {
 </script>
 ```
 
+## vue\SkeletonChatScreen.vue
+
+```vue
+<script setup lang="ts">
+import { computed } from "vue";
+
+interface Props {
+  variant?: "two-pane" | "thread" | "list";
+  listRows?: number;
+  threadRows?: number;
+  animated?: boolean;
+}
+const props = withDefaults(defineProps<Props>(), {
+  variant: "two-pane",
+  listRows: 8,
+  threadRows: 6,
+  animated: true,
+});
+
+const BAR_WIDTHS = ["w-3/4", "w-1/2", "w-2/3", "w-5/6"];
+const barWidth = (index: number) => BAR_WIDTHS[index % BAR_WIDTHS.length];
+const pulse = computed(() => (props.animated ? "animate-pulse" : ""));
+const listIndexes = computed(() => Array.from({ length: props.listRows }, (_, i) => i));
+const threadIndexes = computed(() => Array.from({ length: props.threadRows }, (_, i) => i));
+</script>
+
+<template>
+  <div
+    data-skeleton-chat
+    :data-skeleton-chat-variant="props.variant"
+    aria-hidden="true"
+    class="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+  >
+    <div
+      v-if="props.variant === 'two-pane' || props.variant === 'list'"
+      :class="['overflow-hidden', props.variant === 'two-pane' ? 'md:w-56 md:border-r md:border-zinc-200 dark:md:border-zinc-800' : '']"
+    >
+      <div data-skeleton-chat-list class="divide-y divide-zinc-100 dark:divide-zinc-800">
+        <div
+          v-for="index in listIndexes"
+          :key="index"
+          :data-skeleton-chat-row="index"
+          class="flex items-center gap-3 px-3 py-3"
+        >
+          <span :data-skeleton-avatar="''" :class="['h-8 w-8 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700', pulse]"></span>
+          <span class="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span data-skeleton-bar :class="['h-2.5 w-1/3 rounded-full bg-zinc-200 dark:bg-zinc-700', pulse]"></span>
+            <span data-skeleton-bar :class="['h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-700', barWidth(index), pulse]"></span>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div v-if="props.variant === 'two-pane' || props.variant === 'thread'" class="flex-1">
+      <div data-skeleton-chat-thread class="flex flex-col gap-4 px-3 py-4">
+        <div
+          v-for="index in threadIndexes"
+          :key="index"
+          :data-skeleton-chat-message="index"
+          :class="['flex items-start gap-3', index % 2 === 1 ? 'flex-row-reverse' : '']"
+        >
+          <span :data-skeleton-avatar="''" :class="['h-8 w-8 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700', pulse]"></span>
+          <span
+            :class="['flex max-w-[70%] flex-col gap-1.5 rounded-2xl bg-zinc-100 px-3 py-2.5 dark:bg-zinc-800', index % 2 === 1 ? 'items-end' : 'items-stretch']"
+          >
+            <span data-skeleton-bar :class="['h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-700', barWidth(index), pulse]"></span>
+            <span data-skeleton-bar :class="['h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-700', index % 3 === 0 ? 'w-1/2' : 'w-2/3', pulse]"></span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+```
+
 ## vue\SourcesCitation.vue
 
 ```vue
@@ -75228,7 +75390,7 @@ export class DataTableElement extends HTMLElement {
                     return `<td class="px-3 py-2 text-zinc-700 dark:text-zinc-200 ${align}"><input type="text" data-cell-input="${escapeAttribute(column.key)}" value="${escapeAttribute(this._editing.draft)}" aria-label="Edit ${escapeAttribute(column.label)}" class="w-full min-w-24 rounded border border-violet-400 bg-white px-1.5 py-0.5 text-xs text-zinc-800 outline-none ring-2 ring-violet-200 dark:border-violet-600 dark:bg-zinc-900 dark:text-zinc-100 dark:ring-violet-900" /></td>`;
                   }
                   if (this._isEditable(column.key)) {
-                    return `<td class="px-3 py-2 text-zinc-700 dark:text-zinc-200 ${align}"><button type="button" data-cell-editable="${origIndex}:${escapeAttribute(column.key)}" title="Click to edit" class="-mx-1 rounded px-1 py-0.5 text-left underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:bg-zinc-100 dark:decoration-zinc-600 dark:hover:bg-zinc-800">${display}</button></td>`;
+                    return `<td class="px-3 py-2 text-zinc-700 dark:text-zinc-200 ${align}"><button type="button" data-cell-editable="${escapeAttribute(column.key)}" data-cell-row="${origIndex}" title="Click to edit" class="-mx-1 rounded px-1 py-0.5 text-left underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:bg-zinc-100 dark:decoration-zinc-600 dark:hover:bg-zinc-800">${display}</button></td>`;
                   }
                   return `<td class="px-3 py-2 text-zinc-700 dark:text-zinc-200 ${align}">${display}</td>`;
                 })
@@ -75327,8 +75489,7 @@ export class DataTableElement extends HTMLElement {
 
     this.querySelectorAll('[data-cell-editable]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const [origIndex, key] = btn.getAttribute('data-cell-editable').split(':');
-        this._startEdit(Number(origIndex), key);
+        this._startEdit(Number(btn.getAttribute('data-cell-row')), btn.getAttribute('data-cell-editable'));
       });
     });
 
@@ -96675,6 +96836,108 @@ if (typeof customElements !== 'undefined' && !customElements.get('site-footer'))
   customElements.define('site-footer', SiteFooterElement);
 }
 export default SiteFooterElement;
+```
+
+## vanilla\SkeletonChatScreen.js
+
+```js
+/**
+ * SkeletonChatScreen - Vanilla Web Component
+ * Chat loading placeholder — conversation list rows (avatar circle + bars) and
+ * a message thread (avatar + alternating bubble bars), gray pulse animation.
+ * Pure placeholder markup: aria-hidden, no events.
+ *
+ * Usage: <skeleton-chat-screen variant="two-pane"></skeleton-chat-screen>
+ * Attributes: variant ('two-pane'|'thread'|'list'), list-rows, thread-rows, animated ('false' disables pulse)
+ * No properties or events (static placeholder).
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+export class SkeletonChatScreenElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['variant', 'list-rows', 'thread-rows', 'animated'];
+  }
+
+  constructor() {
+    super();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  get variant() {
+    const value = this.getAttribute('variant');
+    return value === 'thread' || value === 'list' ? value : 'two-pane';
+  }
+
+  render() {
+    const variant = this.variant;
+    const listRows = Math.max(0, Number(this.getAttribute('list-rows')) || 8);
+    const threadRows = Math.max(0, Number(this.getAttribute('thread-rows')) || 6);
+    const animated = this.getAttribute('animated') !== 'false';
+    const pulse = animated ? 'animate-pulse' : '';
+    const BAR_WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6'];
+
+    const listRowsHtml = Array.from({ length: listRows })
+      .map((_, index) => `<div data-skeleton-chat-row="${index}" class="flex items-center gap-3 px-3 py-3">
+          <span data-skeleton-avatar class="h-8 w-8 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700 ${pulse}"></span>
+          <span class="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span data-skeleton-bar class="h-2.5 w-1/3 rounded-full bg-zinc-200 dark:bg-zinc-700 ${pulse}"></span>
+            <span data-skeleton-bar class="h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-700 ${BAR_WIDTHS[index % BAR_WIDTHS.length]} ${pulse}"></span>
+          </span>
+        </div>`)
+      .join('');
+
+    const threadRowsHtml = Array.from({ length: threadRows })
+      .map((_, index) => {
+        const flip = index % 2 === 1 ? 'flex-row-reverse' : '';
+        const align = index % 2 === 1 ? 'items-end' : 'items-stretch';
+        const shortBar = index % 3 === 0 ? 'w-1/2' : 'w-2/3';
+        return `<div data-skeleton-chat-message="${index}" class="flex items-start gap-3 ${flip}">
+          <span data-skeleton-avatar class="h-8 w-8 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700 ${pulse}"></span>
+          <span class="flex max-w-[70%] flex-col gap-1.5 rounded-2xl bg-zinc-100 px-3 py-2.5 dark:bg-zinc-800 ${align}">
+            <span data-skeleton-bar class="h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-700 ${BAR_WIDTHS[index % BAR_WIDTHS.length]} ${pulse}"></span>
+            <span data-skeleton-bar class="h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-700 ${shortBar} ${pulse}"></span>
+          </span>
+        </div>`;
+      })
+      .join('');
+
+    const listPane =
+      variant === 'two-pane' || variant === 'list'
+        ? `<div class="overflow-hidden ${variant === 'two-pane' ? 'md:w-56 md:border-r md:border-zinc-200 dark:md:border-zinc-800' : ''}">
+            <div data-skeleton-chat-list class="divide-y divide-zinc-100 dark:divide-zinc-800">${listRowsHtml}</div>
+          </div>`
+        : '';
+    const threadPane =
+      variant === 'two-pane' || variant === 'thread'
+        ? `<div class="flex-1"><div data-skeleton-chat-thread class="flex flex-col gap-4 px-3 py-4">${threadRowsHtml}</div></div>`
+        : '';
+
+    this.innerHTML = `
+      <div data-skeleton-chat data-skeleton-chat-variant="${escapeAttribute(variant)}" aria-hidden="true" class="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+        ${listPane}${threadPane}
+      </div>`;
+  }
+}
+
+export default SkeletonChatScreenElement;
+
+if (!customElements.get('skeleton-chat-screen')) {
+  customElements.define('skeleton-chat-screen', SkeletonChatScreenElement);
+}
 ```
 
 ## vanilla\SourcesCitation.js

@@ -272,6 +272,7 @@ Gallery 左侧 TOC 已内置「分类下拉筛选 + 分类色点 + 每个 sectio
 | **`FollowSuggestionsCard`** | 推荐关注卡 | 可折叠头部 aria-expanded、人员卡头像/缩写 + handle、Follow→Following 切换 aria-pressed、Dismiss × 与空态兜底（follow-suggest-follow/dismiss）|
 | **`InsightReviewQueue`** | AI 建议审核队列 | sources 侧栏 paused 徽章 + Add source、source→AI insight 成对卡 + confidence、四动作栈（Looks good/Make idea/Move insight/Delete）、Credit usage 计数、acted 行折叠状态行（insight-action/source-toggle/source-add）|
 | **`VersionHistoryPanel`** | 文档版本历史面板 | 版本行头像/缩写 + 作者 + 时间 + Current 徽章、选中 violet 高亮 aria-pressed、预览区 author·time + summary、Restore 钮 current 版本禁用（version-select/version-restore）|
+| **`SkeletonChatScreen`** | 聊天骨架屏 | 灰阶 pulse 占位：会话列表行（头像圆+双条）+ 消息气泡（左右交替+宽度变化）、two-pane/thread/list 三形态、行数与动画可调、aria-hidden 静态占位 |
 | **`UiIcon`** | 统一图标系统 | 零依赖 SVG 图标，React / Vue / Vanilla 同名 API，支持尺寸、线宽、颜色与无障碍标签 |
 
 ---

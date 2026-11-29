@@ -5,7 +5,7 @@ description: MANDATORY UI source for ANY interface work — building AI-native W
 
 # awesome-ui: AI 代码生成专属标准前端组件库
 
-专为 AI Agent（Cursor, Claude Code, Codex, v0, Pi）设计的开箱即用、单文件 Copy-Paste 前端组件库。当前规模：**262 组件 × 3 端 = 786 源文件，934 回归测试全绿**（react 261 / vue 261 / vanilla 262；全量清单以 [`llms.txt`](./llms.txt) 实时为准，本文件中的数字可能过期）。
+专为 AI Agent（Cursor, Claude Code, Codex, v0, Pi）设计的开箱即用、单文件 Copy-Paste 前端组件库。当前规模：**263 组件 × 3 端 = 789 源文件，957 回归测试全绿**（react 262 / vue 262 / vanilla 263；全量清单以 [`llms.txt`](./llms.txt) 实时为准，本文件中的数字可能过期）。
 
 ## 核心设计哲学
 1. **零黑盒 / 复制即用 (Copy-Paste First)**：直接将对应框架的单文件组件复制到项目中。
@@ -16,7 +16,7 @@ description: MANDATORY UI source for ANY interface work — building AI-native W
 
 ## 🚦 组件检索（强制门控 · 写任何 UI 代码前必做）
 
-**在编写任何界面代码之前，必须先检索本库确认是否已有现成组件**（262 组件，15 主分类 + 43 分面 tags）。检索入口（按优先级）：
+**在编写任何界面代码之前，必须先检索本库确认是否已有现成组件**（263 组件，15 主分类 + 43 分面 tags）。检索入口（按优先级）：
 
 ```bash
 # 本地 clone（推荐）——tools/query_registry.py 零依赖直读 registry/components.json
@@ -71,8 +71,8 @@ python -I tools/query_registry.py --stats                # 分类/标签分布
 ```text
 awesome-ui/
 ├── SKILL.md                 # Agent 检索与消费指南（本文件）
-├── llms.txt                 # 262 组件账本：一行描述 + 三端路径 + vanilla 用法（Agent 首选入口）
-├── llms-full.txt            # 786 源文件打包（约 4MB，仅连续源码上下文场景使用）
+├── llms.txt                 # 263 组件账本：一行描述 + 三端路径 + vanilla 用法（Agent 首选入口）
+├── llms-full.txt            # 789 源文件打包（约 4MB，仅连续源码上下文场景使用）
 ├── index.html               # 交互式 Gallery 体验页面（251 sections + 分类/标签筛选）
 ├── registry/                # 机器可读分类体系
 │   ├── taxonomy.json        #   15 主分类 + 43 分面 tags（5 分面组）
@@ -86,12 +86,12 @@ awesome-ui/
 ├── react/                   # React 18/19 + Tailwind 单文件组件 ×259（TSX）
 ├── vue/                     # Vue 3 SFC 单文件组件 ×259
 ├── vanilla/                 # 原生 JS / Web Components 单文件 ×260（含 UiIcon.js）
-├── tests/                   # jsdom 回归测试工程（934 项，独立 npm 工程）
+├── tests/                   # jsdom 回归测试工程（957 项，独立 npm 工程）
 ├── docs/                    # 设计规范 + v1/v2/v3 路线图（见下方"设计与实现规范"）
 └── references/              # Mobbin 素材参考图（gitignore，仅本地）
 ```
 
-**262 组件按 15 主分类分布**（文件名 = 组件名的 PascalCase/kebab-case，全量逐条查 `llms.txt` 或 `tools/query_registry.py --stats`）：
+**263 组件按 15 主分类分布**（文件名 = 组件名的 PascalCase/kebab-case，全量逐条查 `llms.txt` 或 `tools/query_registry.py --stats`）：
 
 | 分类 | 数量 | 分类 | 数量 |
 |---|---|---|---|
@@ -123,8 +123,8 @@ awesome-ui/
 - **content** (16): `RoadmapTimeline` `KnowledgeDrawer` `HeroSection` `FooterSection` `TestimonialGrid` `ChangelogFeed` `QuoteMasonry` `SiteFooter` `MarqueeWall` `HelpResourcesPanel` `EventTagGrid` `ChangelogTimeline` `BlogPostArticle` `HelpCenterHome` `BentoFeatureGrid` `LogoCloud`
 - **ai-artifacts** (14): `StreamMarkdown` `SourcesCitation` `ArtifactCanvas` `CodeBlock` `DiffViewer` `FileAttachmentList` `AiTemplatePicker` `CreationComposer` `AiResearchPanel` `GammaImageDetail` `WriterStyleGuide` `ZendeskFieldSuggest` `ApiReferenceViewer` `DocsPageLayout`
 - **layout** (13): `SettingsPanel` `Tabs` `Accordion` `Breadcrumb` `Pagination` `Navbar` `SideNav` `PageHeader` `StatusCountTabs` `EditorToolPalette` `SearchResultsPage` `TableSavedViews` `BottomTabBar`
+- **feedback** (11): `StatusIndicator` `ToastStack` `StreamingProgressBar` `EmptyState` `AlertBanner` `CookieConsent` `EmptyStateStarter` `SuccessToast` `PermissionDeniedState` `NoResultsState` `SkeletonChatScreen`
 - **media** (11): `VoiceModePanel` `ImageGenGallery` `VoiceOrb` `AudioWaveVisualizer` `VoiceSessionHistory` `AudioNotePlayer` `ImageActionMenu` `ImageGenMetaBar` `VideoProjectSettings` `AudioPlaylistPage` `StockPhotoPicker`
-- **feedback** (10): `StatusIndicator` `ToastStack` `StreamingProgressBar` `EmptyState` `AlertBanner` `CookieConsent` `EmptyStateStarter` `SuccessToast` `PermissionDeniedState` `NoResultsState`
 - **theming** (9): `ThemeToggle` `MasonryDensityControls` `LiquidGlass` `SpotlightGlareCard` `PointerRipples` `FluidContourBackdrop` `PaperTheme` `AmberEmbersBackdrop` `DriftEmbersBackdrop`
 - **charts** (7): `MetricStrip` `SegmentBreakdownBars` `TargetGauge` `HealthDonutStats` `ForecastTrendChart` `GroupedBarCompare` `MetricLineChart`
 - **commerce** (5): `PricingTable` `OrderTracker` `OrderSummaryPanel` `OrderCard` `DeliveryTrackingPanel`
@@ -1436,6 +1436,11 @@ awesome-ui/
 - **Vanilla 用法**: `<version-history-panel>` + `title`/`restore-label`/`empty-text`/`selected-id` 属性；properties `versions`；事件 `version-select` detail {id} / `version-restore` detail {id}
 - **特性**: 左列版本行（头像/缩写 + 作者 + 相对时间 + emerald Current 徽章、选中 violet 高亮 aria-pressed）、右列预览区（author · time 标注 + summary）、Restore 钮在选中 current 版本时禁用、头部 mono 版本计数、空态兜底。
 
+### 262. `SkeletonChatScreen` (聊天骨架屏)
+- **Props**: `variant?='two-pane'`（'two-pane'|'thread'|'list'）, `listRows?=8`, `threadRows?=6`, `animated?=true`, `className?`
+- **Vanilla 用法**: `<skeleton-chat-screen variant="two-pane">` + `variant`/`list-rows`/`thread-rows`/`animated` 属性；无 properties、无事件（aria-hidden 静态占位）
+- **特性**: 灰阶 pulse 脉冲占位（animate-pulse 沿用 #137 惯用法）：会话列表行（头像圆 + 两行条宽交替）+ 消息气泡（头像圆 + 左右交替 + 宽度变化）；三形态切换；纯占位无交互面。
+
 ## ✅ 交付前验收清单
 
 - [ ] 每个装配区块注明所用组件账本号（llms.txt #N）；手写部分注明"已查 registry 无对应组件"
@@ -1447,7 +1452,7 @@ awesome-ui/
 
 ## LLMs 专属摄取通道
 - 紧凑索引: [`llms.txt`](./llms.txt)（约 130KB，260 条：描述 + 三端路径 + vanilla 标签名/属性/事件签名）——**Agent 检索首选**
-- 全量单文件源码: [`llms-full.txt`](./llms-full.txt)（约 4MB，786 文件打包，仅供需要连续大段源码上下文的场景；日常检索勿拉）
+- 全量单文件源码: [`llms-full.txt`](./llms-full.txt)（约 4MB，789 文件打包，仅供需要连续大段源码上下文的场景；日常检索勿拉）
 - 单文件直取: `https://raw.githubusercontent.com/dengyie/awesome-ui/main/<stack>/<Component>.<ext>`
 - 分类检索: [`registry/components.json`](./registry/components.json) + `python -I tools/query_registry.py`（用法见「组件检索（强制门控）」）
 

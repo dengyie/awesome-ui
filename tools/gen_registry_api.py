@@ -104,7 +104,7 @@ def main() -> int:
         stats["props"] += len(a["props"])
         stats["events"] += len(a["events"])
 
-    reg["version"] = "1.2.0"
+    reg["version"] = reg.get("version") or "1.2.0"
     COMPONENTS.write_text(
         json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
