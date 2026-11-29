@@ -413,7 +413,7 @@ When user requests AI chat, assistant, agent dashboard, or canvas interfaces:
    - React: react/StepSlider.tsx
    - Vue 3: vue/StepSlider.vue
    - Vanilla: vanilla/StepSlider.js (custom element `<step-slider>`, attributes `steps`/`value`/`highlight-from`/`label`/`disabled`, event `change` with `{ index, step }`)
-75. InboxList: Inbox rows with unread dot, sender column, optional tag pill (rose/emerald/indigo), subject + snippet truncation, monospace date, active row highlight via active-id, and empty state.
+75. InboxList: Inbox rows with unread dot, sender column, optional tag pill (rose/emerald/indigo), subject + snippet truncation, monospace date, active row highlight via active-id, optional time-bucket group headers (bucket field renders a sticky uppercase header whenever the value changes between consecutive rows) and empty state.
    - React: react/InboxList.tsx
    - Vue 3: vue/InboxList.vue
    - Vanilla: vanilla/InboxList.js (custom element `<inbox-list>`, properties `messages` `{ id, sender, count?, subject, snippet?, dateLabel, unread?, tag?, tagTone? }[]`, attribute `active-id`, event `select`)

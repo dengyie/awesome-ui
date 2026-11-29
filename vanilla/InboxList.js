@@ -68,8 +68,13 @@ export class InboxListElement extends HTMLElement {
     const rows = this._messages
       .map((message, index) => {
         const active = String(message.id) === String(this.getAttribute('active-id') ?? '');
-        return `<div role="button" tabindex="0" data-inbox-index="${index}" ${active ? 'aria-current="true"' : ''}
-          class="flex cursor-pointer items-start gap-3 px-4 py-2.5 transition-colors ${
+        const prevBucket = index > 0 ? this._messages[index - 1].bucket : undefined;
+        const bucketHeader =
+          message.bucket && message.bucket !== prevBucket
+            ? `<div data-inbox-bucket="${escapeAttribute(message.bucket)}" class="sticky top-0 z-[1] bg-white/95 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-400 backdrop-blur-sm dark:bg-zinc-900/95 dark:text-zinc-500">${escapeAttribute(message.bucket)}</div>`
+            : '';
+        return `${bucketHeader}<div role="button" tabindex="0" data-inbox-index="${index}" ${active ? 'aria-current="true"' : ''}
+          class="flex cursor-pointer items-start gap-3 border-t border-zinc-100 px-4 py-2.5 transition-colors first:border-t-0 dark:border-zinc-800 ${
             active ? 'bg-indigo-50/70 dark:bg-indigo-950/40' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60'
           }">
           <span class="flex w-2 shrink-0 pt-1.5">${
@@ -91,7 +96,7 @@ export class InboxListElement extends HTMLElement {
       })
       .join('');
 
-    this.innerHTML = `<div class="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">${rows}</div>`;
+    this.innerHTML = `<div class="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">${rows}</div>`;
 
     this.querySelectorAll('[data-inbox-index]').forEach((row) => {
       row.addEventListener('click', () => {

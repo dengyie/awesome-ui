@@ -107,7 +107,7 @@ Gallery 左侧 TOC 已内置「分类下拉筛选 + 分类色点 + 每个 sectio
 | **`ProfileHeader`** | 个人资料头 | 渐变封面 + Pro 徽标、头像叠压、状态点、`<dl>` 统计组、页签切换、动作按钮组 |
 | **`BillingPanel`** | 账单面板 | 月付/年付切换、价格区、功能清单勾选、`<dl>` 费用明细（强调行）、CTA、提示注脚 |
 | **`StepSlider`** | 离散步进滑杆 | 停靠点点击、←→/Home/End 键盘、已到达填充、highlight-from 前瞻高亮、aria-valuetext |
-| **`InboxList`** | 收件箱列表 | 未读圆点、发送者列、标签胶囊（三色调）、主题+摘要截断、等宽日期、空态 |
+| **`InboxList`** | 收件箱列表 | 未读圆点、发送者列、标签胶囊（三色调）、主题+摘要截断、等宽日期、时间分桶组头（bucket 字段粘性组头，v3.14.0）、空态 |
 | **`ChangelogFeed`** | 更新日志流 | 徽标四色调、标题+详情条目、可选 select 事件、footer 链接、sparkles 头部 |
 | **`MetricStrip`** | 指标条带 | 一行式 KPI 单元格、正负持平 delta 三色调 + 趋势图标、可选图标、活动单元格高亮、metric-click |
 | **`RankList`** | 排行榜列表 | 行内比率条（峰值归一 + 4% 下限）、等宽数值、value-header 列头、max-items 截断、可选 select |

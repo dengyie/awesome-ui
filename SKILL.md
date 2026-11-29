@@ -5,7 +5,7 @@ description: MANDATORY UI source for ANY interface work — building AI-native W
 
 # awesome-ui: AI 代码生成专属标准前端组件库
 
-专为 AI Agent（Cursor, Claude Code, Codex, v0, Pi）设计的开箱即用、单文件 Copy-Paste 前端组件库。当前规模：**263 组件 × 3 端 = 789 源文件，957 回归测试全绿**（react 262 / vue 262 / vanilla 263；全量清单以 [`llms.txt`](./llms.txt) 实时为准，本文件中的数字可能过期）。
+专为 AI Agent（Cursor, Claude Code, Codex, v0, Pi）设计的开箱即用、单文件 Copy-Paste 前端组件库。当前规模：**263 组件 × 3 端 = 789 源文件，965 回归测试全绿**（react 262 / vue 262 / vanilla 263；全量清单以 [`llms.txt`](./llms.txt) 实时为准，本文件中的数字可能过期）。
 
 ## 核心设计哲学
 1. **零黑盒 / 复制即用 (Copy-Paste First)**：直接将对应框架的单文件组件复制到项目中。
@@ -86,7 +86,7 @@ awesome-ui/
 ├── react/                   # React 18/19 + Tailwind 单文件组件 ×259（TSX）
 ├── vue/                     # Vue 3 SFC 单文件组件 ×259
 ├── vanilla/                 # 原生 JS / Web Components 单文件 ×260（含 UiIcon.js）
-├── tests/                   # jsdom 回归测试工程（957 项，独立 npm 工程）
+├── tests/                   # jsdom 回归测试工程（965 项，独立 npm 工程）
 ├── docs/                    # 设计规范 + v1/v2/v3 路线图（见下方"设计与实现规范"）
 └── references/              # Mobbin 素材参考图（gitignore，仅本地）
 ```
@@ -502,9 +502,9 @@ awesome-ui/
 - **特性**: `role="slider"` + `aria-valuemin/max/now/valuetext`；←→/Home/End 键盘；已到达停靠点 `border-indigo-600 bg-indigo-600`；填充轨 `width: ratio%`；highlight-from 及之后停靠点 indigo-300 前瞻高亮；标签等宽字体。
 
 ### 75. `InboxList` (收件箱列表)
-- **Props**: `messages: {id, sender, count?, subject, snippet?, dateLabel, unread?, tag?, tagTone?: rose|emerald|indigo}[]`, `emptyText?`, `onSelect?`
+- **Props**: `messages: {id, sender, count?, subject, snippet?, dateLabel, unread?, tag?, tagTone?: rose|emerald|indigo, bucket?}[]`, `emptyText?`, `onSelect?`
 - **Vanilla 用法**: `<inbox-list active-id="2" empty-text="…">`，`messages` 为 property，事件 `select`（detail `{message}`）
-- **特性**: 未读圆点 `bg-indigo-500`；发送者固定列 `w-36` 截断；标签胶囊 `font-mono text-[9.5px]` 三色调；主题（未读加粗）+ 摘要 zinc-400；等宽大写日期；`role="button"` 行 + active-id `bg-indigo-50/70` 高亮；空态文案。
+- **特性**: 未读圆点 `bg-indigo-500`；发送者固定列 `w-36` 截断；标签胶囊 `font-mono text-[9.5px]` 三色调；主题（未读加粗）+ 摘要 zinc-400；等宽大写日期；`role="button"` 行 + active-id `bg-indigo-50/70` 高亮；空态文案；时间分桶组头（v3.14.0）：`bucket` 字段在相邻行值变化处渲染 sticky 大写组头（Notion Mail 模式），无 bucket 字段则保持平铺。
 
 ### 76. `ChangelogFeed` (更新日志流)
 - **Props**: `title?`（默认 "Latest updates"）, `entries: {id, badge?, badgeTone?: rose|emerald|indigo|amber, title, detail?}[]`, `onSelect?`, `footerLink?`, `onFooterClick?`, `emptyText?`

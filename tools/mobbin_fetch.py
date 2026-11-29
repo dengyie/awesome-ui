@@ -324,6 +324,28 @@ CATEGORIES = {
         ("screens", "mobile bottom sheet actions menu", "web"),
         ("screens", "mobile swipeable cards deck gestures", "web"),
         ("screens", "mobile floating action button compose", "web"),
+        # --- native iOS (2026-11-30 mobile deepening) ---
+        ("screens", "ios onboarding carousel welcome screens", "ios"),
+        ("screens", "ios bottom sheet action menu", "ios"),
+        ("screens", "ios settings profile list rows", "ios"),
+        ("screens", "ios chat conversation keyboard input", "ios"),
+        ("screens", "ios tab bar navigation home", "ios"),
+        ("screens", "ios paywall subscription upgrade screen", "ios"),
+        ("screens", "ios empty state illustration", "ios"),
+        ("screens", "ios push notification permission prompt", "ios"),
+        ("screens", "ios finance transaction list cards", "ios"),
+        ("screens", "ios floating action button compose", "ios"),
+        # --- native Android ---
+        ("screens", "android material bottom navigation", "android"),
+        ("screens", "android onboarding carousel", "android"),
+        ("screens", "android chat messages input", "android"),
+        ("screens", "android settings toggles list", "android"),
+        ("screens", "android bottom sheet dialog", "android"),
+        ("screens", "android paywall subscribe", "android"),
+        ("screens", "android empty state offline", "android"),
+        ("screens", "android notification permission rationale", "android"),
+        ("screens", "android finance dashboard cards", "android"),
+        ("screens", "android floating action button", "android"),
     ],
     # Advanced tables & dense data UI
     "tables": [
@@ -426,7 +448,7 @@ def fetch_category(token, cat, queries):
         print(f"[{cat}] {kind}: {query[:60]}...")
         data = search(token, kind, query, platform, limit=16)
         entries = data.get("screens") or data.get("flows") or data.get("sections") or []
-        all_results.append({"kind": kind, "query": query, "results": data})
+        all_results.append({"kind": kind, "query": query, "platform": platform, "results": data})
         for e in entries:
             img_url = e.get("image_url")
             if not img_url:

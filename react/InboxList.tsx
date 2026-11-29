@@ -17,6 +17,24 @@ export interface InboxMessage {
   tagTone?: "rose" | "emerald" | "indigo";
 }
 
+export interface InboxMessage {
+  id: string | number;
+  sender: string;
+  /** Number appended after the sender, e.g. thread count. */
+  count?: number;
+  subject: string;
+  /** Preview text after the subject. */
+  snippet?: string;
+  /** Date label, e.g. "Aug 26". */
+  dateLabel: string;
+  unread?: boolean;
+  /** Optional tag pill, e.g. "pitch" or "Draft". */
+  tag?: string;
+  tagTone?: "rose" | "emerald" | "indigo";
+  /** Time-bucket label ("Yesterday", "Last 7 days"); a group header renders whenever the value changes. */
+  bucket?: string;
+}
+
 export interface InboxListProps {
   messages: InboxMessage[];
   activeId?: string | number | null;
@@ -31,6 +49,15 @@ const TAG_TONE: Record<string, string> = {
   emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
   indigo: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
 };
+
+const BucketHeader = ({ label }: { label: string }) => (
+  <div
+    data-inbox-bucket={label}
+    className="sticky top-0 z-[1] bg-white/95 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-400 backdrop-blur-sm dark:bg-zinc-900/95 dark:text-zinc-500"
+  >
+    {label}
+  </div>
+);
 
 export const InboxList: React.FC<InboxListProps> = ({
   messages = [],
@@ -49,29 +76,32 @@ export const InboxList: React.FC<InboxListProps> = ({
 
   return (
     <div
-      className={`divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 ${className}`}
+      className={`overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 ${className}`}
     >
-      {messages.map((message) => {
+      {messages.map((message, index) => {
         const active = String(message.id) === String(activeId);
+        const prevBucket = index > 0 ? messages[index - 1].bucket : undefined;
+        const bucketLabel = message.bucket && message.bucket !== prevBucket ? message.bucket : null;
         return (
-          <div
-            key={message.id}
-            role="button"
-            tabIndex={0}
-            aria-current={active ? "true" : undefined}
-            onClick={() => onSelect?.(message)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onSelect?.(message);
-              }
-            }}
-            className={`flex cursor-pointer items-start gap-3 px-4 py-2.5 transition-colors ${
-              active
-                ? "bg-indigo-50/70 dark:bg-indigo-950/40"
-                : "hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
-            }`}
-          >
+          <React.Fragment key={message.id}>
+            {bucketLabel && <BucketHeader label={bucketLabel} />}
+            <div
+              role="button"
+              tabIndex={0}
+              aria-current={active ? "true" : undefined}
+              onClick={() => onSelect?.(message)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelect?.(message);
+                }
+              }}
+              className={`flex cursor-pointer items-start gap-3 border-t border-zinc-100 px-4 py-2.5 transition-colors first:border-t-0 dark:border-zinc-800 ${
+                active
+                  ? "bg-indigo-50/70 dark:bg-indigo-950/40"
+                  : "hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+              }`}
+            >
             {/* Unread dot column */}
             <span className="flex w-2 shrink-0 pt-1.5">
               {message.unread && (
@@ -102,6 +132,7 @@ export const InboxList: React.FC<InboxListProps> = ({
 
             <span className="shrink-0 pt-px font-mono text-[10px] uppercase text-zinc-400">{message.dateLabel}</span>
           </div>
+          </React.Fragment>
         );
       })}
     </div>
