@@ -97,3 +97,14 @@
 - **v4.1.0**：候选 1 + 候选 2（2 组件 × 3 端 = 6 文件 + ledger/registry/retrieval/gallery/embed/aliases/api/roster + 测试），按既有批次 SOP 一次拉完并跑六门 + 部署验收。
 - **v4.2.0（可选）**：DataTable 行内编辑增强（候选 3），须先过 UI 资产门控检索 registry 是否有现成可复用组件。
 - **储备**：其余 3328 张未抽样素材继续作为后续 v5+ 选型池；`references/` 为本地 gitignore 素材，仅供设计参考，禁止再分发。
+
+## 已消费批次 v4.1.0（AI 审核与版本历史批，#260-261，2026-11-30）
+
+上文「下一批次建议 v4.1.0」已按既有批次 SOP 执行完毕：
+
+- **实现**：#260 `InsightReviewQueue`（agent-ops，tags panel/badge/list）+ #261 `VersionHistoryPanel`（data-display，tags panel/timeline/avatar）三端 6 文件，零 UiIcon 依赖（延续 #257-259 批惯例）。
+- **账本**：llms.txt #260-261（**262 条目 0..261**，`tools/check_llms_ledger.py` OK）+ llms-full 全量重建（780→**786 文件**，glob 含 `.ts` 变体）。
+- **registry**：components.json version 1.2.0→**1.3.0**、count 262；gen_registry_aliases/api/embed/roster 四连跑全绿；`tools/gen_registry_aliases.py` 新增 2 条策展 GROUPS（ReviewQueue→审核/队列、VersionHistory→版本历史/历史版本），别名 1117→1136。
+- **Gallery**：section-260/261（h2 "251 ·"/"252 ·" 延续无独立 section 组件偏移 9 的既有编号）+ demo（变量后缀 51）+ `?v=3.10.0`→`?v=3.11.0`（258 refs）+ 头部落款徽章 v3.11.0（历史 sections 落款徽章保留各自版本）。
+- **测试**：`tests/new-components65` 三件套 19 项，**915→934 全绿 + strict typecheck 过**。
+- **SKILL.md**：#260-261 三节 + 全库计数 7 处同步（262/786/934）+ roster 生成器同步（agent-ops 31→32、data-display 39→40）；README 表格 +2 行。

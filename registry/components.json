@@ -2,7 +2,7 @@
   "version": "1.2.0",
   "updated": "2026-11-21",
   "$comment": "awesome-ui component registry — one entry per ledger component (llms.txt 0..N). category is a single taxonomy id; tags are multi-value facet ids. Validated by tools/check_registry.py. Keep in sync with llms.txt on every new component batch.",
-  "count": 260,
+  "count": 262,
   "components": [
     {
       "n": 0,
@@ -4833,6 +4833,11 @@
         "permission",
         "rbac",
         "权限",
+        "review queue",
+        "triage",
+        "审核队列",
+        "审核",
+        "队列",
         "折叠"
       ],
       "api": {
@@ -5550,6 +5555,11 @@
       "desc": "Graphite grouped PR review queue — collapsible groups with count badges, author-initial rows and `author · repo #n` meta.",
       "aliases": [
         "pr review queue",
+        "review queue",
+        "triage",
+        "审核队列",
+        "审核",
+        "队列",
         "折叠"
       ],
       "api": {
@@ -8113,6 +8123,92 @@
           "follow",
           "follow-suggest-dismiss",
           "follow-suggest-follow"
+        ]
+      }
+    },
+    {
+      "n": 260,
+      "name": "InsightReviewQueue",
+      "category": "agent-ops",
+      "tags": [
+        "panel",
+        "badge",
+        "list"
+      ],
+      "desc": "AI suggestion review queue — sources rail with paused badges + add-source dashed button, rows of source → AI insight paired cards with confidence caption and a four-action stack (Looks good accept / Make idea / Move insight / Delete), credit usage caption, acted rows collapse to a routed state line (fires insight-action {id,action} / insight-source-toggle {id} / insight-source-add).",
+      "aliases": [
+        "insight review queue",
+        "review queue",
+        "triage",
+        "审核队列",
+        "审核",
+        "队列",
+        "删除",
+        "折叠",
+        "暂停"
+      ],
+      "api": {
+        "props": [
+          "acceptLabel",
+          "addSourceLabel",
+          "className",
+          "creditUsage",
+          "deleteLabel",
+          "ideaLabel",
+          "insightLabel",
+          "onAction",
+          "onSourceAdd",
+          "onSourceToggle",
+          "pausedLabel",
+          "sources",
+          "suggestions",
+          "title"
+        ],
+        "events": [
+          "action",
+          "insight-action",
+          "insight-source-add",
+          "insight-source-toggle",
+          "source-add",
+          "source-toggle"
+        ]
+      }
+    },
+    {
+      "n": 261,
+      "name": "VersionHistoryPanel",
+      "category": "data-display",
+      "tags": [
+        "panel",
+        "timeline",
+        "avatar"
+      ],
+      "desc": "document version history panel — version rows with avatar/initials + author + time + Current badge, selectable rows driving a preview pane (author + time + summary) and a Restore action disabled on the current version, count caption and empty-state fallback (fires version-select {id} / version-restore {id}).",
+      "aliases": [
+        "version history panel",
+        "面板",
+        "version history",
+        "restore version",
+        "版本历史",
+        "历史版本",
+        "预览"
+      ],
+      "api": {
+        "props": [
+          "className",
+          "emptyText",
+          "onRestore",
+          "onSelect",
+          "restoreLabel",
+          "selectedId",
+          "title",
+          "versions"
+        ],
+        "events": [
+          "restore",
+          "select",
+          "version-restore",
+          "version-select"
         ]
       }
     }

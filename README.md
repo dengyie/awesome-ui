@@ -270,6 +270,8 @@ Gallery 左侧 TOC 已内置「分类下拉筛选 + 分类色点 + 每个 sectio
 | **`ProfileEditForm`** | 档案编辑表单 | handle 行内标注、国家下拉 + 城市输入、Bio 计数 textarea、显示邮箱 switch（role=switch）、社链行、保存反馈（profile-save/profile-cancel）|
 | **`AvatarCropDialog`** | 头像裁剪弹窗 | 圆形预览 initials/图片回退、缩放滑杆 + −/+ 步进钳位、上传提示行、Avatar updated 确认态（avatar-crop-confirm/cancel，default-open）|
 | **`FollowSuggestionsCard`** | 推荐关注卡 | 可折叠头部 aria-expanded、人员卡头像/缩写 + handle、Follow→Following 切换 aria-pressed、Dismiss × 与空态兜底（follow-suggest-follow/dismiss）|
+| **`InsightReviewQueue`** | AI 建议审核队列 | sources 侧栏 paused 徽章 + Add source、source→AI insight 成对卡 + confidence、四动作栈（Looks good/Make idea/Move insight/Delete）、Credit usage 计数、acted 行折叠状态行（insight-action/source-toggle/source-add）|
+| **`VersionHistoryPanel`** | 文档版本历史面板 | 版本行头像/缩写 + 作者 + 时间 + Current 徽章、选中 violet 高亮 aria-pressed、预览区 author·time + summary、Restore 钮 current 版本禁用（version-select/version-restore）|
 | **`UiIcon`** | 统一图标系统 | 零依赖 SVG 图标，React / Vue / Vanilla 同名 API，支持尺寸、线宽、颜色与无障碍标签 |
 
 ---

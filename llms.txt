@@ -1155,3 +1155,11 @@ When user requests AI chat, assistant, agent dashboard, or canvas interfaces:
    - React: react/FollowSuggestionsCard.tsx
    - Vue 3: vue/FollowSuggestionsCard.vue
    - Vanilla: vanilla/FollowSuggestionsCard.js (custom element `<follow-suggestions-card>`, attributes `title`/`follow-label`/`following-label`/`empty-text`; properties `suggestions` [{id,name,handle,avatarUrl,initials}]; events `follow-suggest-follow`/`follow-suggest-dismiss`)
+260. InsightReviewQueue: AI suggestion review queue — sources rail with paused badges + add-source dashed button, rows of source → AI insight paired cards with confidence caption and a four-action stack (Looks good accept / Make idea / Move insight / Delete), credit usage caption, acted rows collapse to a routed state line (fires insight-action {id,action} / insight-source-toggle {id} / insight-source-add).
+   - React: react/InsightReviewQueue.tsx
+   - Vue 3: vue/InsightReviewQueue.vue
+   - Vanilla: vanilla/InsightReviewQueue.js (custom element `<insight-review-queue>`, attributes `title`/`accept-label`/`idea-label`/`insight-label`/`delete-label`/`add-source-label`/`paused-label`; properties `sources` [{id,name,paused}] / `suggestions` [{id,sourceId,sourceName,rawExcerpt,insight,confidence}] / `creditUsage` {used,total}; events `insight-action`/`insight-source-toggle`/`insight-source-add`)
+261. VersionHistoryPanel: document version history panel — version rows with avatar/initials + author + time + Current badge, selectable rows driving a preview pane (author + time + summary) and a Restore action disabled on the current version, count caption and empty-state fallback (fires version-select {id} / version-restore {id}).
+   - React: react/VersionHistoryPanel.tsx
+   - Vue 3: vue/VersionHistoryPanel.vue
+   - Vanilla: vanilla/VersionHistoryPanel.js (custom element `<version-history-panel>`, attributes `title`/`restore-label`/`empty-text`/`selected-id`; properties `versions` [{id,author,avatarUrl,initials,time,summary,current}]; events `version-select`/`version-restore`)

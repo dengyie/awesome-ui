@@ -114,6 +114,8 @@ GROUPS = [
     (["destructive", "confirm action"], ["危险操作", "确认操作"], r"ConfirmDialog|CancelRetentionFlow|PaywallDialog"),
     (["comparison", "compare", "price comparison", "price"], ["对比", "比较"], r"PlanComparisonTable|PricingTable|ModelComparePane|GroupedBarCompare|PromptVariantDiff"),
     (["library"], ["素材库"], r"PromptLibrary"),
+    (["review queue", "triage", "审核队列"], ["审核", "队列"], r"ReviewQueue"),
+    (["version history", "restore version", "版本历史"], ["版本历史", "历史版本"], r"VersionHistory"),
 ]
 
 # Capability aliases: functional VERBS ("能排序的表格", "可拖拽的看板") are
