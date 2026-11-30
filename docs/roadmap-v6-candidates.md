@@ -1,6 +1,6 @@
 # Roadmap v6 候选报告（原生 iOS/Android 素材首次系统性研究 + v6.1.0 批次消费记录）
 
-> 状态：候选提案 + v6.1.0 批次消费记录。选型池 = 本轮新拉取的 9 品类原生手机端素材（mobile / ai-chat / billing / onboarding / settings / notifications / forms / commerce / dashboard，10 261 张），按品类分层抽样 36 张做**逐图视觉解析**后与 `llms.txt` 账本 266 组件逐条对账。
+> 状态：候选提案 + v6.1.0 / v6.2.0 / v6.3.0 批次消费记录。首轮选型池 = 9 品类原生手机端素材（mobile / ai-chat / billing / onboarding / settings / notifications / forms / commerce / dashboard，10 261 张），按品类分层抽样 36 张做**逐图视觉解析**后与 `llms.txt` 账本逐条对账；**v6.3.0 增补 8 个产品域**（travel 123 / fitness 121 / fintech 148 / food 252 / photo 135 / video 197 / education 110 / health 94 = 1 180 张，全库 37 品类 11 871 张），精选样张二次解析后产出 3 条零重叠候选。
 > 前置定案：**Mobbin 无原生 Android 数据**（`platform="android"` 任意大小写均静默返回 0 结果，`tools/list` 也没有 android 工具，数据模型是 iOS 中心的）——Android 样张不可得，本轮"手机端素材"= iOS 原生 + 移动 Web 视图，已登记于 `tools/mobbin_fetch.py` 头注释。
 
 ## 执行记录（2026-11-30）
@@ -98,3 +98,16 @@
 - **测试**：`tests/new-components70.{react,vue,vanilla}.test.mjs` 共 18 项（React SSR 6 / Vue SSR 6 / vanilla jsdom 6），覆盖 CTA 门控、售罄禁用、数量 clamp、Escape 关闭、checkbox 记忆、双击区唯一 capture、closed 渲染空。
 - **修过的坑**：① vanilla `Number(getAttribute('min-quantity'))` 在属性缺失时得 0，需区分 `null` 与 `0`（否则默认 min 变 0、add 数量为 0）；② Vue `<script setup>` 的 `defineProps` 默认值被提升到 setup 之外，不能引用模块级 `DEFAULT_MODES` 常量，改写内联字面量；③ SSR 模板表达式原样编译，`$event.target as HTMLInputElement` 会在 server-render 时变成非法 JS，改由脚本方法收口；④ vanilla `uiIcon` 选项键是 `className` 而非 `class`。
 - **规模**：组件 266→269、源文件 798→807、回归 982→1000。
+
+## 已消费批次 v6.3.0（#269 / #270 / #271，v3.17.0，2026-12-01）
+
+- **素材**：`tools/mobbin_fetch.py` CATEGORIES 28→36，新增 8 个产品域（travel / fitness / fintech / food / photo / video / education / health），实拉 1 180 张；全库 37 品类 11 871 张（`references/INDEX.md`）。video 品类中途 access_token 1h TTL 到期触发设计内 SystemExit，刷新 token + 脚本回写凭据页后续跑，同名覆盖重建。
+- **视觉解析**：沿用 `provider_config` 的 `10.144.144.32:3000/v1` + `gemini-3.8-flash-high`；稳定参数组合 = 五段式 prompt（≤800 字）+ `max_tokens: 950` + `temperature: 0`（上限抬到 1200 网关必吐 mid-sentence 尾片段），`valid()` 断言含"界面类型"+"视觉细节"且长度 > 600，失败重试上限 4。
+- **零重叠论证**：座位矩阵（`travel/110` `travel/112` `travel/18`：3-3-3 与 2-2 布局 + 图例 + 选中摘要 + 底部 CTA）→ `#269 SeatMap`；深色登机牌（`travel/101` `travel/102`：票头 + 二维码 + 元数据网格 + 穿孔）→ `#270 TicketStub`；环心堆叠仪表（`health/75` `fitness/80` `fitness/88`：同心环 + 周 streak）→ `#271 ActivityRings`。grep `seat` / `ticket` / `ring` 全库无命中；registry 门控 `seat map` 0 / `boarding pass` 0 / `progress ring` 仅 `#143 OrderTracker` 且语义无关 → 手写合规。
+- **实现**：三端各 3 文件（`react/SeatMap.tsx` `react/TicketStub.tsx` `react/ActivityRings.tsx`、`vue/*.vue`、`vanilla/*.js`），共 9 个新文件。
+- **账本**：`llms.txt` #269/#270/#271（272 条目 0..271）；taxonomy commerce 5→7、charts 7→8。
+- **检索**：`gen_registry_aliases.py` 新增 seat map / ticket stub / activity rings 三组别名（含 CJK：选座·座位图·座位选择·机舱座位 / 登机牌·门票·票据·凭证 / 活动圆环·健身环·圆环进度），并收紧两处假朋友正则（billing 组 `Seat` → `SeatBilling`、map 组 `Map` → `(?<!Seat)Map`）；fixtures 92→98 全过。
+- **Gallery**：section-269/270/271（h2 260/261/262，按 −9 偏移规则）+ 三条 vanilla script 标签 + 单引号 JSON 属性直传演示（SeatMap 预选 3A / 两档票价 / 两个占用位；TicketStub 开 barcode 与双动作；ActivityRings 三环 + caption）+ 全站 267 处 `?v=3.17.0`。
+- **测试**：`tests/new-components71.{react,vue,vanilla}.test.mjs` 共 21 项（React SSR 7 / Vue SSR 7 / vanilla jsdom 7），覆盖选区切换与取消、占用/禁用抑制、过道行号、价格与 aria、QR 确定性、动作事件、环比例 clamp、零目标、4 环上限、legend 开关。
+- **修过的坑**：① vanilla 数值属性 `Number(getAttribute())` 缺省得 0 → 统一 `intAttr`；② vanilla `TicketStub` 属性预渲染后再捕获 light-DOM，把自己的输出当 slot 包回 → 动作按钮翻倍，加 `_rendered` 守卫；③ Vue 模板 `cell.id!` 存活到 render → 改 `cell.id ?? ''`；④ React `TicketStub` 缺 `onAction` 且 vanilla `dispatchEvent(new CustomEvent(` 跨行写导致 registry 事件抽取失配；⑤ 别名假朋友同上。
+- **规模**：组件 269→272、源文件 807→816、回归 1000→1021。
