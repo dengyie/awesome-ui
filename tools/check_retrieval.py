@@ -130,6 +130,13 @@ FIXTURES = [
     # typo tolerance
     ("poup", "Modal"),
     ("ConfimDialog", "ConfirmDialog"),
+    # v3.17.0 batch — marketplace / travel / health retrieval
+    ("seat map", "SeatMap"),
+    ("选座", "SeatMap"),
+    ("boarding pass", "TicketStub"),
+    ("登机牌", "TicketStub"),
+    ("activity rings", "ActivityRings"),
+    ("健身环", "ActivityRings"),
     # --event / --prop / --similar flags
     ("@event:select", "@event:select"),
     ("@prop:rows", "@prop:rows"),

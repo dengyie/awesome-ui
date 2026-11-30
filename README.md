@@ -18,7 +18,7 @@
 
 ## 🗂️ 分类体系 (registry/ · v3.10.0 起)
 
-全部 269 个组件已建立机器可读分类，供 Agent 按类检索与 Gallery 按类筛选：
+全部 272 个组件已建立机器可读分类，供 Agent 按类检索与 Gallery 按类筛选：
 
 - **`registry/taxonomy.json`** — 词表：15 个互斥主分类（category，单值）+ 43 个分面标签（tags，多值，kebab-case，含 panel 面板），含中英文标签与 5 个分面组（interaction / visual / content-form / behavior / domain）。
 - **`registry/components.json`** — 映射：每组件一条 `{n, name, category, tags}`，与 llms.txt 账本 0..268 严格对齐。

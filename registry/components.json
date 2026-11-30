@@ -1,8 +1,8 @@
 {
-  "version": "1.3.0",
-  "updated": "2026-11-30",
+  "version": "1.4.0",
+  "updated": "2026-12-01",
   "$comment": "awesome-ui component registry — one entry per ledger component (llms.txt 0..N). category is a single taxonomy id; tags are multi-value facet ids. Validated by tools/check_registry.py. Keep in sync with llms.txt on every new component batch.",
-  "count": 269,
+  "count": 272,
   "components": [
     {
       "n": 0,
@@ -8496,6 +8496,125 @@
           "gallery",
           "mode-change"
         ]
+      }
+    },
+    {
+      "n": 269,
+      "name": "SeatMap",
+      "category": "commerce",
+      "tags": [
+        "picker",
+        "aria",
+        "dark-mode"
+      ],
+      "desc": "cabin seat-matrix picker — configurable layout (`ABC|DEF`, `|` marks the aisle), row labels at the left edge or inside the aisle, per-tier tones with a legend, occupied seats disabled and struck through, single-select that toggles off, and a live summary strip with tier + price (fires select {seatId, seat}).",
+      "aliases": [
+        "seat map",
+        "seat picker",
+        "seat selection",
+        "seat chart",
+        "选座",
+        "座位图",
+        "座位选择",
+        "机舱座位"
+      ],
+      "api": {
+        "props": [
+          "className",
+          "defaultSelected",
+          "disabled",
+          "layout",
+          "legend",
+          "onSelect",
+          "rowLabels",
+          "rowStart",
+          "rows",
+          "seats",
+          "selected",
+          "subtitle",
+          "summary",
+          "tiers",
+          "title"
+        ],
+        "events": [
+          "select"
+        ]
+      }
+    },
+    {
+      "n": 270,
+      "name": "TicketStub",
+      "category": "commerce",
+      "tags": [
+        "card",
+        "dark-mode"
+      ],
+      "desc": "boarding-pass / ticket card — gradient ticket head with brand dot and eyebrow chip, title plus metadata grid, optional deterministic pseudo-QR and 44-bar barcode, perforation notches cut into the stub with a dashed tear line, ghost/primary action capsules and a footnote (fires action {label,index}).",
+      "aliases": [
+        "ticket stub",
+        "boarding pass",
+        "pass card",
+        "voucher",
+        "登机牌",
+        "门票",
+        "票据",
+        "凭证"
+      ],
+      "api": {
+        "props": [
+          "actions",
+          "barcode",
+          "brand",
+          "children",
+          "className",
+          "code",
+          "codeLabel",
+          "eyebrow",
+          "footnote",
+          "meta",
+          "onAction",
+          "perforated",
+          "subtitle",
+          "surfaceClassName",
+          "title",
+          "tone"
+        ],
+        "events": [
+          "action"
+        ]
+      }
+    },
+    {
+      "n": 271,
+      "name": "ActivityRings",
+      "category": "charts",
+      "tags": [
+        "svg-chart",
+        "animated",
+        "dark-mode"
+      ],
+      "desc": "concentric activity rings — up to four SVG rings drawn outermost-first from stroke-dashoffset, per-ring tones, completion legend with value / goal / unit and percentage badges that turn emerald at 100%, optional caption, guarded against zero goals and values above target.",
+      "aliases": [
+        "activity rings",
+        "progress rings",
+        "fitness rings",
+        "ring chart",
+        "活动圆环",
+        "健身环",
+        "圆环进度",
+        "健身圆环"
+      ],
+      "api": {
+        "props": [
+          "caption",
+          "className",
+          "gap",
+          "legend",
+          "rings",
+          "size",
+          "strokeWidth"
+        ],
+        "events": []
       }
     }
   ]

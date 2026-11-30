@@ -400,6 +400,106 @@ CATEGORIES = {
         ("screens", "ios preferences toggles sections", "ios"),
 
     ],
+    # --- product-domain expansion (2026-12-01, round 7) ---
+    # Travel & booking
+    "travel": [
+        ("screens", "flight search results list fare cards", "web"),
+        ("screens", "airline seat map selection cabin", "web"),
+        ("screens", "boarding pass mobile ticket qr code", "web"),
+        ("screens", "trip itinerary timeline days", "web"),
+        ("screens", "hotel room booking detail photos", "web"),
+        ("screens", "flight status gate change alert", "web"),
+        ("screens", "check-in flow steps confirmation", "web"),
+        ("screens", "travel wallet documents wallet passes", "web"),
+        ("screens", "ios flight boarding pass wallet card", "ios"),
+        ("screens", "ios seat map pick seat", "ios"),
+    ],
+    # Fitness & training
+    "fitness": [
+        ("screens", "activity rings move exercise stand", "web"),
+        ("screens", "workout live metrics heart rate timer", "web"),
+        ("screens", "interval rest timer countdown workout", "web"),
+        ("screens", "exercise picker muscle group list", "web"),
+        ("screens", "streak calendar habit consistency grid", "web"),
+        ("screens", "personal record stats best lifts", "web"),
+        ("screens", "training program week plan schedule", "web"),
+        ("screens", "ios workout summary rings celebration", "ios"),
+        ("screens", "ios rest timer between sets", "ios"),
+        ("screens", "ios strength exercise set logging", "ios"),
+    ],
+    # Personal finance & banking
+    "fintech": [
+        ("screens", "bank account balance transactions list", "web"),
+        ("screens", "money transfer amount keypad confirm", "web"),
+        ("screens", "payment card management freeze virtual card", "web"),
+        ("screens", "spending insights category breakdown budget", "web"),
+        ("screens", "savings goal progress contribution", "web"),
+        ("screens", "scheduled recurring payments list", "web"),
+        ("screens", "transaction detail receipt merchant", "web"),
+        ("screens", "ios wallet card stack balance", "ios"),
+        ("screens", "ios transfer send money keypad", "ios"),
+        ("screens", "ios transactions grouped by date", "ios"),
+    ],
+    # Food & delivery
+    "food": [
+        ("screens", "restaurant menu categories dish list", "web"),
+        ("screens", "dish detail modifiers add to cart", "web"),
+        ("screens", "delivery order live tracking map", "web"),
+        ("screens", "table reservation date party size", "web"),
+        ("screens", "grocery list shopping cart items", "web"),
+        ("screens", "recipe steps ingredients cooking mode", "web"),
+        ("screens", "split bill tip calculator group", "web"),
+        ("screens", "ios restaurant menu ordering", "ios"),
+        ("screens", "ios food delivery cart checkout", "ios"),
+        ("screens", "ios order tracking courier map", "ios"),
+    ],
+    # Photo & imaging
+    "photo": [
+        ("screens", "photo library grid selection mode counter", "web"),
+        ("screens", "photo editor filter strip thumbnails", "web"),
+        ("screens", "photo adjustment sliders brightness contrast", "web"),
+        ("screens", "crop rotate straighten photo tool", "web"),
+        ("screens", "before after image comparison slider", "web"),
+        ("screens", "collage layout picker photo grid", "web"),
+        ("screens", "image metadata exif info panel", "web"),
+        ("screens", "ios photo picker multi select", "ios"),
+        ("screens", "ios photo edit filters sliders", "ios"),
+    ],
+    # Video & streaming
+    "video": [
+        ("screens", "video player scrubber chapters markers", "web"),
+        ("screens", "continue watching rail thumbnails progress", "web"),
+        ("screens", "episode selector season list", "web"),
+        ("screens", "playback speed subtitle audio track menu", "web"),
+        ("screens", "cast to device sheet devices", "web"),
+        ("screens", "video trim editor timeline handles", "web"),
+        ("screens", "short form vertical video feed", "web"),
+        ("screens", "ios video player controls overlay", "ios"),
+        ("screens", "ios streaming detail episodes", "ios"),
+    ],
+    # Learning & education
+    "education": [
+        ("screens", "course player lesson list sidebar progress", "web"),
+        ("screens", "quiz question multiple choice answer", "web"),
+        ("screens", "flashcard flip study deck", "web"),
+        ("screens", "learning progress dashboard streak", "web"),
+        ("screens", "certificate achievement completion", "web"),
+        ("screens", "assignment submission upload rubric", "web"),
+        ("screens", "ios lesson course player", "ios"),
+        ("screens", "ios flashcards study session", "ios"),
+    ],
+    # Health & medical
+    "health": [
+        ("screens", "medication reminder schedule pills list", "web"),
+        ("screens", "symptom log severity tracker", "web"),
+        ("screens", "vitals trend blood pressure chart", "web"),
+        ("screens", "sleep stages hypnogram chart", "web"),
+        ("screens", "appointment booking doctor slot", "web"),
+        ("screens", "lab test results report values range", "web"),
+        ("screens", "ios medication schedule reminders", "ios"),
+        ("screens", "ios symptom check body map", "ios"),
+        ("screens", "ios sleep tracking stages", "ios"),
+    ],
 }
 
 
