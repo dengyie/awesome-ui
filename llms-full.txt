@@ -1,6 +1,6 @@
 # awesome-ui: full component sources
 
-> Single-file bundle of all 798 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
+> Single-file bundle of all 807 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
 
 ## react\AIInlineMenu.tsx
 
@@ -6127,6 +6127,240 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
 };
 
 export default Breadcrumb;
+```
+
+## react\CameraCaptureSheet.tsx
+
+```tsx
+/**
+ * CameraCaptureSheet - Full-bleed dark capture overlay: top control row
+ * (close / flash / filters / auto), a viewfinder with a document edge frame,
+ * mode chips and a concentric double-ring shutter with gallery thumb.
+ *
+ * Presentational only: it never touches getUserMedia, so it can drop straight
+ * into a design system preview or wrap a real <video> element via `children`.
+ */
+import React, { useEffect } from "react";
+import { UiIcon, type UiIconName } from "./UiIcon";
+
+export interface CameraCaptureMode {
+  id: string;
+  label: string;
+  icon?: UiIconName;
+}
+
+export interface CameraCaptureSheetProps {
+  open?: boolean;
+  title?: string;
+  /** Mode chips rendered above the shutter; defaults to Scan / Photo / Video. */
+  modes?: CameraCaptureMode[];
+  mode?: string;
+  flash?: "off" | "on" | "auto";
+  /** Shows the blue document edge brackets + "Auto" toggle state. */
+  autoDetect?: boolean;
+  hint?: string;
+  /** Thumbnail of the most recent capture (gallery shortcut). */
+  galleryImage?: string;
+  className?: string;
+  /** Live camera preview; falls back to a dark gradient placeholder. */
+  children?: React.ReactNode;
+  onClose?: () => void;
+  onFlashToggle?: (next: "off" | "on" | "auto") => void;
+  onFilter?: () => void;
+  onAutoToggle?: (next: boolean) => void;
+  onModeChange?: (id: string) => void;
+  onCapture?: () => void;
+  onGallery?: () => void;
+}
+
+const DEFAULT_MODES: CameraCaptureMode[] = [
+  { id: "scan", label: "Scan", icon: "image" },
+  { id: "photo", label: "Photo", icon: "sparkles" },
+  { id: "video", label: "Video", icon: "zap" },
+];
+
+const NEXT_FLASH: Record<"off" | "on" | "auto", "off" | "on" | "auto"> = { off: "on", on: "auto", auto: "off" };
+
+export const CameraCaptureSheet: React.FC<CameraCaptureSheetProps> = ({
+  open = true,
+  title = "Scan document",
+  modes = DEFAULT_MODES,
+  mode = "scan",
+  flash = "off",
+  autoDetect = true,
+  hint = "Align the document inside the frame",
+  galleryImage,
+  className = "",
+  children,
+  onClose,
+  onFlashToggle,
+  onFilter,
+  onAutoToggle,
+  onModeChange,
+  onCapture,
+  onGallery,
+}) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose?.();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const flashTone =
+    flash === "off"
+      ? "text-zinc-300 hover:text-white"
+      : "bg-white/15 text-amber-300 hover:text-amber-200";
+
+  return (
+    <div
+      data-camera-sheet
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className={`fixed inset-0 z-50 flex flex-col bg-zinc-950 text-white ${className}`}
+    >
+      <div data-camera-topbar className="flex items-center justify-between px-4 py-3">
+        <button
+          type="button"
+          data-camera-close
+          aria-label="Close camera"
+          onClick={() => onClose?.()}
+          className="rounded-full p-2 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <UiIcon name="x" size={20} />
+        </button>
+        <p data-camera-title className="text-sm font-semibold tracking-wide">
+          {title}
+        </p>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            data-camera-flash
+            data-camera-flash-state={flash}
+            aria-label={`Flash ${flash}`}
+            aria-pressed={flash !== "off"}
+            onClick={() => onFlashToggle?.(NEXT_FLASH[flash])}
+            className={`rounded-full p-2 transition-colors ${flashTone}`}
+          >
+            <UiIcon name="zap" size={18} />
+          </button>
+          <button
+            type="button"
+            data-camera-filter
+            aria-label="Filters"
+            onClick={() => onFilter?.()}
+            className="rounded-full p-2 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <UiIcon name="sparkles" size={18} />
+          </button>
+          <button
+            type="button"
+            data-camera-auto
+            aria-label="Auto capture"
+            aria-pressed={autoDetect}
+            onClick={() => onAutoToggle?.(!autoDetect)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              autoDetect ? "bg-emerald-500/20 text-emerald-300" : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Auto
+          </button>
+        </div>
+      </div>
+
+      <div className="relative flex flex-1 items-center justify-center px-5">
+        <div
+          data-camera-viewfinder
+          className="relative aspect-[3/4] w-full max-w-sm overflow-hidden rounded-2xl bg-gradient-to-b from-zinc-800 via-zinc-900 to-black"
+        >
+          {children ?? (
+            <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(255,255,255,0.10),transparent_60%)]" />
+          )}
+          {/* Document edge frame: four corner brackets in the scanner accent. */}
+          <div
+            data-camera-frame
+            data-camera-frame-active={autoDetect ? "true" : "false"}
+            aria-hidden="true"
+            className={`absolute inset-6 transition-opacity ${autoDetect ? "opacity-100" : "opacity-0"}`}
+          >
+            <span className="absolute left-0 top-0 h-8 w-8 rounded-tl-lg border-l-2 border-t-2 border-blue-400" />
+            <span className="absolute right-0 top-0 h-8 w-8 rounded-tr-lg border-r-2 border-t-2 border-blue-400" />
+            <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-2 border-l-2 border-blue-400" />
+            <span className="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-2 border-r-2 border-blue-400" />
+          </div>
+          <p
+            data-camera-hint
+            className="absolute inset-x-6 bottom-4 text-center text-[11px] leading-4 text-white/70"
+          >
+            {hint}
+          </p>
+        </div>
+      </div>
+
+      <div data-camera-modes className="flex justify-center gap-1 px-4 pt-3">
+        {modes.map((entry) => {
+          const active = entry.id === mode;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              data-camera-mode={entry.id}
+              data-camera-mode-active={active ? "true" : "false"}
+              aria-pressed={active}
+              onClick={() => onModeChange?.(entry.id)}
+              className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+                active ? "bg-white text-zinc-900" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              {entry.icon && <UiIcon name={entry.icon} size={14} />}
+              {entry.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center justify-between px-8 pb-8 pt-4">
+        <button
+          type="button"
+          data-camera-gallery
+          aria-label="Open gallery"
+          onClick={() => onGallery?.()}
+          className="h-11 w-11 overflow-hidden rounded-lg border border-white/20 bg-white/5"
+        >
+          {galleryImage ? (
+            <img src={galleryImage} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-zinc-500">
+              <UiIcon name="image" size={18} />
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          data-camera-shutter
+          aria-label="Take picture"
+          onClick={() => onCapture?.()}
+          className="group relative flex h-[72px] w-[72px] items-center justify-center rounded-full border-[3px] border-white/85 transition-transform active:scale-95"
+        >
+          <span className="h-[58px] w-[58px] rounded-full bg-white transition-colors group-active:bg-zinc-200" />
+        </button>
+
+        <span aria-hidden="true" className="h-11 w-11" />
+      </div>
+    </div>
+  );
+};
+
+export default CameraCaptureSheet;
 ```
 
 ## react\CampsiteHandoff.tsx
@@ -21511,6 +21745,206 @@ export default function PermissionMatrix({
 }
 ```
 
+## react\PermissionPrimerSheet.tsx
+
+```tsx
+/**
+ * PermissionPrimerSheet - Pre-permission primer shown *before* the OS prompt:
+ * hero illustration, benefit bullets, primary Allow capsule plus an outlined
+ * "Not now" escape hatch and an optional "Don't ask again" checkbox.
+ *
+ * Primer-first flows lift opt-in rates because a refusal here is not sticky
+ * at the OS level. Distinct from PermissionDeniedState (post-denial recovery)
+ * and PermissionMatrix (role/scope table).
+ */
+import React, { useEffect, useState } from "react";
+import { UiIcon, type UiIconName } from "./UiIcon";
+
+export type PermissionPrimerTone = "indigo" | "emerald" | "amber" | "rose";
+
+export interface PermissionPrimerSheetProps {
+  open?: boolean;
+  /** Permission being requested, e.g. "Location", "Notifications", "Camera". */
+  permission?: string;
+  title?: string;
+  description?: string;
+  /** Benefit bullets rendered above the buttons. */
+  benefits?: string[];
+  /** Lucide-ish icon rendered inside the hero disc. */
+  icon?: UiIconName;
+  /** Emoji/illustration override for the hero disc (wins over `icon`). */
+  hero?: React.ReactNode;
+  tone?: PermissionPrimerTone;
+  /** `sheet` docks to the bottom edge, `centered` floats as a dialog. */
+  variant?: "sheet" | "centered";
+  allowLabel?: string;
+  dismissLabel?: string;
+  /** Renders the "Don't ask again" checkbox (UNIQLO pattern). */
+  showDontAskAgain?: boolean;
+  dontAskAgain?: boolean;
+  footnote?: string;
+  className?: string;
+  onAllow?: (dontAskAgain: boolean) => void;
+  onDismiss?: (dontAskAgain: boolean) => void;
+  onDontAskAgainChange?: (checked: boolean) => void;
+}
+
+const TONES: Record<PermissionPrimerTone, { disc: string; solid: string }> = {
+  indigo: { disc: "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300", solid: "bg-indigo-600 hover:bg-indigo-500 focus-visible:ring-indigo-400" },
+  emerald: { disc: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300", solid: "bg-emerald-600 hover:bg-emerald-500 focus-visible:ring-emerald-400" },
+  amber: { disc: "bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300", solid: "bg-amber-500 hover:bg-amber-400 focus-visible:ring-amber-300" },
+  rose: { disc: "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300", solid: "bg-rose-600 hover:bg-rose-500 focus-visible:ring-rose-400" },
+};
+
+export const PermissionPrimerSheet: React.FC<PermissionPrimerSheetProps> = ({
+  open = true,
+  permission = "Notifications",
+  title,
+  description,
+  benefits = [],
+  icon = "bell",
+  hero,
+  tone = "indigo",
+  variant = "sheet",
+  allowLabel = "Allow",
+  dismissLabel = "Not now",
+  showDontAskAgain = false,
+  dontAskAgain,
+  footnote = "You can change this any time in Settings.",
+  className = "",
+  onAllow,
+  onDismiss,
+  onDontAskAgainChange,
+}) => {
+  const [remember, setRemember] = useState(Boolean(dontAskAgain));
+  useEffect(() => {
+    if (dontAskAgain !== undefined) setRemember(dontAskAgain);
+  }, [dontAskAgain]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onDismiss?.(remember);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, remember, onDismiss]);
+
+  if (!open) return null;
+
+  const palette = TONES[tone] ?? TONES.indigo;
+  const heading = title ?? `Allow ${permission}?`;
+  const body =
+    description ??
+    `We only use ${String(permission).toLowerCase()} while you are using the app, and never share it with third parties.`;
+
+  const toggle = (checked: boolean) => {
+    setRemember(checked);
+    onDontAskAgainChange?.(checked);
+  };
+
+  return (
+    <div
+      data-primer-sheet
+      data-primer-variant={variant}
+      data-primer-permission={permission}
+      className={`fixed inset-0 z-50 flex ${
+        variant === "centered" ? "items-center justify-center p-4" : "items-end justify-center sm:items-center sm:p-4"
+      } ${className}`}
+    >
+      <button
+        type="button"
+        aria-label="Dismiss"
+        data-primer-scrim
+        onClick={() => onDismiss?.(remember)}
+        className="absolute inset-0 bg-zinc-950/40 backdrop-blur-[2px]"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="primer-title"
+        className={`relative w-full max-w-sm bg-white text-center shadow-xl dark:bg-zinc-900 ${
+          variant === "centered" ? "rounded-2xl p-6" : "rounded-t-3xl p-6 sm:rounded-3xl"
+        }`}
+      >
+        {variant === "sheet" && (
+          <span aria-hidden="true" className="mx-auto mb-4 block h-1 w-9 rounded-full bg-zinc-200 dark:bg-zinc-700" />
+        )}
+        <div
+          data-primer-hero
+          className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-3xl ${palette.disc}`}
+        >
+          {hero ?? <UiIcon name={icon} size={30} />}
+        </div>
+        <h3 id="primer-title" data-primer-title className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
+          {heading}
+        </h3>
+        <p data-primer-description className="mx-auto mt-1.5 max-w-[19rem] text-[13px] leading-5 text-zinc-500 dark:text-zinc-400">
+          {body}
+        </p>
+
+        {benefits.length > 0 && (
+          <ul data-primer-benefits className="mx-auto mt-4 space-y-2 text-left">
+            {benefits.map((benefit) => (
+              <li key={benefit} className="flex items-start gap-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
+                <UiIcon name="check-circle" size={16} className="mt-0.5 shrink-0 text-emerald-500" />
+                <span>{benefit}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {showDontAskAgain && (
+          <label
+            data-primer-checkbox-row
+            className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-[12px] text-zinc-500 dark:text-zinc-400"
+          >
+            <input
+              type="checkbox"
+              data-primer-checkbox
+              checked={remember}
+              onChange={(event) => toggle(event.target.checked)}
+              className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800"
+            />
+            Don&rsquo;t ask again
+          </label>
+        )}
+
+        <div className="mt-5 space-y-2">
+          <button
+            type="button"
+            data-primer-allow
+            onClick={() => onAllow?.(remember)}
+            className={`w-full rounded-full px-4 py-3 text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 ${palette.solid}`}
+          >
+            {allowLabel}
+          </button>
+          <button
+            type="button"
+            data-primer-dismiss
+            onClick={() => onDismiss?.(remember)}
+            className="w-full rounded-full border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            {dismissLabel}
+          </button>
+        </div>
+
+        {footnote && (
+          <p data-primer-footnote className="mt-3 text-[11px] leading-4 text-zinc-400 dark:text-zinc-500">
+            {footnote}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default PermissionPrimerSheet;
+```
+
 ## react\PersonaPresetGrid.tsx
 
 ```tsx
@@ -27906,6 +28340,236 @@ export default function SkeletonChatScreen({
     </div>
   );
 }
+```
+
+## react\SkuOptionGrid.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface SkuOption {
+  value: string;
+  label: string;
+  /** Swatch colour (used by the `swatch` layout). */
+  color?: string;
+  /** Thumbnail URL (used by the `card` layout). */
+  image?: string;
+  /** Secondary caption under the label, e.g. "In stock" / fabric info. */
+  hint?: string;
+  /** Sold-out / unavailable combination. */
+  disabled?: boolean;
+}
+
+export interface SkuGroup {
+  key: string;
+  label: string;
+  options: SkuOption[];
+  /** `swatch` = colour dots, `chip` = pill buttons (default), `card` = image tiles. */
+  layout?: "swatch" | "chip" | "card";
+  /** Required groups gate the CTA until a value is chosen. */
+  required?: boolean;
+}
+
+export interface SkuOptionGridProps {
+  groups: SkuGroup[];
+  /** Selected value per group key. */
+  value?: Record<string, string>;
+  quantity?: number;
+  minQuantity?: number;
+  maxQuantity?: number;
+  price?: string;
+  ctaLabel?: string;
+  showQuantity?: boolean;
+  disabled?: boolean;
+  className?: string;
+  onSelect?: (key: string, option: SkuOption, values: Record<string, string>) => void;
+  onQuantityChange?: (quantity: number) => void;
+  onAdd?: (payload: { values: Record<string, string>; quantity: number }) => void;
+}
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+export const SkuOptionGrid: React.FC<SkuOptionGridProps> = ({
+  groups,
+  value = {},
+  quantity = 1,
+  minQuantity = 1,
+  maxQuantity = 99,
+  price,
+  ctaLabel = "Add to cart",
+  showQuantity = true,
+  disabled = false,
+  className = "",
+  onSelect,
+  onQuantityChange,
+  onAdd,
+}) => {
+  const missing = groups.filter((group) => group.required !== false && !value[group.key]);
+  const ready = missing.length === 0 && !disabled;
+  const qty = clamp(Number.isFinite(quantity) ? quantity : minQuantity, minQuantity, maxQuantity);
+
+  const select = (group: SkuGroup, option: SkuOption) => {
+    if (disabled || option.disabled) return;
+    onSelect?.(group.key, option, { ...value, [group.key]: option.value });
+  };
+
+  const setQty = (next: number) => {
+    if (disabled) return;
+    const bounded = clamp(next, minQuantity, maxQuantity);
+    if (bounded !== qty) onQuantityChange?.(bounded);
+  };
+
+  return (
+    <div
+      data-sku-grid
+      className={`space-y-5 rounded-2xl border border-zinc-200 bg-white p-4 text-sm dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      {groups.map((group) => {
+        const layout = group.layout ?? "chip";
+        const chosen = group.options.find((option) => option.value === value[group.key]);
+        return (
+          <div key={group.key} role="group" aria-label={group.label} data-sku-group={group.key}>
+            <div className="mb-2 flex items-baseline gap-1.5">
+              <span className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">{group.label}:</span>
+              {chosen ? (
+                <span data-sku-chosen className="text-[13px] text-zinc-600 dark:text-zinc-400">
+                  {chosen.label}
+                </span>
+              ) : (
+                <span data-sku-placeholder className="text-[13px] text-zinc-400 dark:text-zinc-500">
+                  Please select
+                </span>
+              )}
+            </div>
+            <div className={layout === "card" ? "grid grid-cols-3 gap-2" : "flex flex-wrap gap-2"}>
+              {group.options.map((option) => {
+                const active = option.value === value[group.key];
+                const inert = disabled || Boolean(option.disabled);
+                const base =
+                  "relative transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed";
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    data-sku-option={option.value}
+                    data-sku-selected={active ? "true" : "false"}
+                    data-sku-layout={layout}
+                    aria-pressed={active ? "true" : "false"}
+                    disabled={inert}
+                    onClick={() => select(group, option)}
+                    className={`${base} ${
+                      layout === "swatch"
+                        ? `h-9 w-9 rounded-full border-2 ${active ? "border-indigo-600 ring-2 ring-indigo-100 dark:ring-indigo-950" : "border-zinc-200 dark:border-zinc-700"} ${inert ? "opacity-40" : ""}`
+                        : layout === "card"
+                          ? `flex flex-col items-center gap-1 rounded-lg border p-1.5 ${active ? "border-indigo-600 ring-1 ring-indigo-200 dark:ring-indigo-900" : "border-zinc-200 dark:border-zinc-700"} ${inert ? "opacity-40" : ""}`
+                          : `rounded-full border px-3 py-1.5 text-[13px] ${active ? "border-indigo-600 bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300" : "border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300"} ${inert ? "opacity-40" : ""}`
+                    }`}
+                  >
+                    {layout === "swatch" && (
+                      <span
+                        aria-hidden="true"
+                        className="block h-full w-full rounded-full border border-black/10"
+                        style={{ backgroundColor: option.color ?? "#d4d4d8" }}
+                      />
+                    )}
+                    {layout === "card" && (
+                      option.image ? (
+                        <img
+                          src={option.image}
+                          alt=""
+                          className="h-14 w-full rounded-md object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="flex h-14 w-full items-center justify-center rounded-md bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
+                          <UiIcon name="image" size={18} />
+                        </span>
+                      )
+                    )}
+                    <span className={layout === "swatch" ? "sr-only" : layout === "card" ? "w-full truncate text-center text-[11px] text-zinc-700 dark:text-zinc-300" : ""}>
+                      {option.label}
+                    </span>
+                    {layout === "card" && (
+                      <span className="text-[10px] text-zinc-400">
+                        {option.disabled ? "Sold out" : option.hint ?? ""}
+                      </span>
+                    )}
+                    {layout !== "card" && option.disabled && (
+                      <span className="sr-only">Sold out</span>
+                    )}
+                    {active && layout === "swatch" && (
+                      <UiIcon name="check" size={14} className="absolute inset-0 m-auto text-white drop-shadow" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {layout !== "card" && group.options.some((option) => option.disabled) && (
+              <p className="mt-1.5 text-[11px] text-zinc-400 dark:text-zinc-500">Sold-out options are disabled.</p>
+            )}
+          </div>
+        );
+      })}
+
+      {showQuantity && (
+        <div className="flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-zinc-800">
+          <span className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Quantity</span>
+          <div
+            data-sku-quantity
+            className="inline-flex items-center overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700"
+          >
+            <button
+              type="button"
+              data-sku-qty-dec
+              aria-label="Decrease quantity"
+              disabled={disabled || qty <= minQuantity}
+              onClick={() => setQty(qty - 1)}
+              className="px-2.5 py-1.5 text-zinc-600 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            >
+              <UiIcon name="minus" size={14} />
+            </button>
+            <span
+              data-sku-qty
+              role="status"
+              className="min-w-9 border-x border-zinc-200 px-2 py-1.5 text-center font-mono text-[13px] text-zinc-900 dark:border-zinc-700 dark:text-zinc-100"
+            >
+              {qty}
+            </span>
+            <button
+              type="button"
+              data-sku-qty-inc
+              aria-label="Increase quantity"
+              disabled={disabled || qty >= maxQuantity}
+              onClick={() => setQty(qty + 1)}
+              className="px-2.5 py-1.5 text-zinc-600 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            >
+              <UiIcon name="plus" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        data-sku-cta
+        disabled={!ready}
+        onClick={() => ready && onAdd?.({ values: value, quantity: qty })}
+        className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+      >
+        {ctaLabel}
+        {price ? ` · ${price}` : ""}
+      </button>
+      {missing.length > 0 && (
+        <p data-sku-hint className="text-center text-[11px] text-zinc-400 dark:text-zinc-500">
+          Select {missing.map((group) => group.label.toLowerCase()).join(" & ")} to continue
+        </p>
+      )}
+    </div>
+  );
+};
+
+export default SkuOptionGrid;
 ```
 
 ## react\SourcesCitation.tsx
@@ -40560,6 +41224,211 @@ const onLinkClick = (event: MouseEvent, item: BreadcrumbItem, index: number) => 
   event.preventDefault();
   emit('navigate', item, index);
 };
+</script>
+```
+
+## vue\CameraCaptureSheet.vue
+
+```vue
+<template>
+  <div
+    v-if="open"
+    data-camera-sheet
+    role="dialog"
+    aria-modal="true"
+    :aria-label="title"
+    :class="['fixed inset-0 z-50 flex flex-col bg-zinc-950 text-white', className]"
+  >
+    <div data-camera-topbar class="flex items-center justify-between px-4 py-3">
+      <button
+        type="button"
+        data-camera-close
+        aria-label="Close camera"
+        class="rounded-full p-2 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+        @click="emit('close')"
+      >
+        <UiIcon name="x" :size="20" />
+      </button>
+      <p data-camera-title class="text-sm font-semibold tracking-wide">{{ title }}</p>
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          data-camera-flash
+          :data-camera-flash-state="flash"
+          :aria-label="`Flash ${flash}`"
+          :aria-pressed="flash !== 'off'"
+          :class="[
+            'rounded-full p-2 transition-colors',
+            flash === 'off' ? 'text-zinc-300 hover:text-white' : 'bg-white/15 text-amber-300 hover:text-amber-200',
+          ]"
+          @click="emit('flash-toggle', NEXT_FLASH[flash])"
+        >
+          <UiIcon name="zap" :size="18" />
+        </button>
+        <button
+          type="button"
+          data-camera-filter
+          aria-label="Filters"
+          class="rounded-full p-2 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+          @click="emit('filter')"
+        >
+          <UiIcon name="sparkles" :size="18" />
+        </button>
+        <button
+          type="button"
+          data-camera-auto
+          aria-label="Auto capture"
+          :aria-pressed="autoDetect"
+          :class="[
+            'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors',
+            autoDetect ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400 hover:text-white',
+          ]"
+          @click="emit('auto-toggle', !autoDetect)"
+        >
+          Auto
+        </button>
+      </div>
+    </div>
+
+    <div class="relative flex flex-1 items-center justify-center px-5">
+      <div
+        data-camera-viewfinder
+        class="relative aspect-[3/4] w-full max-w-sm overflow-hidden rounded-2xl bg-gradient-to-b from-zinc-800 via-zinc-900 to-black"
+      >
+        <slot>
+          <span
+            aria-hidden="true"
+            class="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(255,255,255,0.10),transparent_60%)]"
+          />
+        </slot>
+        <div
+          data-camera-frame
+          :data-camera-frame-active="autoDetect ? 'true' : 'false'"
+          aria-hidden="true"
+          :class="['absolute inset-6 transition-opacity', autoDetect ? 'opacity-100' : 'opacity-0']"
+        >
+          <span class="absolute left-0 top-0 h-8 w-8 rounded-tl-lg border-l-2 border-t-2 border-blue-400" />
+          <span class="absolute right-0 top-0 h-8 w-8 rounded-tr-lg border-r-2 border-t-2 border-blue-400" />
+          <span class="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-2 border-l-2 border-blue-400" />
+          <span class="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-2 border-r-2 border-blue-400" />
+        </div>
+        <p data-camera-hint class="absolute inset-x-6 bottom-4 text-center text-[11px] leading-4 text-white/70">
+          {{ hint }}
+        </p>
+      </div>
+    </div>
+
+    <div data-camera-modes class="flex justify-center gap-1 px-4 pt-3">
+      <button
+        v-for="entry in modes"
+        :key="entry.id"
+        type="button"
+        :data-camera-mode="entry.id"
+        :data-camera-mode-active="entry.id === mode ? 'true' : 'false'"
+        :aria-pressed="entry.id === mode"
+        :class="[
+          'flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors',
+          entry.id === mode ? 'bg-white text-zinc-900' : 'text-zinc-400 hover:text-white',
+        ]"
+        @click="emit('mode-change', entry.id)"
+      >
+        <UiIcon v-if="entry.icon" :name="entry.icon" :size="14" />
+        {{ entry.label }}
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between px-8 pb-8 pt-4">
+      <button
+        type="button"
+        data-camera-gallery
+        aria-label="Open gallery"
+        class="h-11 w-11 overflow-hidden rounded-lg border border-white/20 bg-white/5"
+        @click="emit('gallery')"
+      >
+        <img v-if="galleryImage" :src="galleryImage" alt="" class="h-full w-full object-cover" />
+        <span v-else class="flex h-full w-full items-center justify-center text-zinc-500">
+          <UiIcon name="image" :size="18" />
+        </span>
+      </button>
+
+      <button
+        type="button"
+        data-camera-shutter
+        aria-label="Take picture"
+        class="group relative flex h-[72px] w-[72px] items-center justify-center rounded-full border-[3px] border-white/85 transition-transform active:scale-95"
+        @click="emit('capture')"
+      >
+        <span class="h-[58px] w-[58px] rounded-full bg-white transition-colors group-active:bg-zinc-200" />
+      </button>
+
+      <span aria-hidden="true" class="h-11 w-11" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount } from 'vue';
+import UiIcon, { type IconName } from './UiIcon.vue';
+
+interface CameraCaptureMode {
+  id: string;
+  label: string;
+  icon?: IconName;
+}
+
+const DEFAULT_MODES: CameraCaptureMode[] = [
+  { id: 'scan', label: 'Scan', icon: 'image' },
+  { id: 'photo', label: 'Photo', icon: 'sparkles' },
+  { id: 'video', label: 'Video', icon: 'zap' },
+];
+
+const NEXT_FLASH: Record<'off' | 'on' | 'auto', 'off' | 'on' | 'auto'> = { off: 'on', on: 'auto', auto: 'off' };
+
+const props = withDefaults(
+  defineProps<{
+    open?: boolean;
+    title?: string;
+    modes?: CameraCaptureMode[];
+    mode?: string;
+    flash?: 'off' | 'on' | 'auto';
+    autoDetect?: boolean;
+    hint?: string;
+    galleryImage?: string;
+    className?: string;
+  }>(),
+  {
+    open: true,
+    title: 'Scan document',
+    modes: () => DEFAULT_MODES,
+    mode: 'scan',
+    flash: 'off',
+    autoDetect: true,
+    hint: 'Align the document inside the frame',
+    galleryImage: '',
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'close'): void;
+  (e: 'flash-toggle', next: 'off' | 'on' | 'auto'): void;
+  (e: 'filter'): void;
+  (e: 'auto-toggle', next: boolean): void;
+  (e: 'mode-change', id: string): void;
+  (e: 'capture'): void;
+  (e: 'gallery'): void;
+}>();
+
+const onKey = (event: KeyboardEvent) => {
+  if (!props.open || event.key !== 'Escape') return;
+  event.preventDefault();
+  emit('close');
+};
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', onKey);
+  onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
+}
 </script>
 ```
 
@@ -53685,6 +54554,219 @@ const pickCell = (row: PermissionRow, role: string, state: PermissionCellState, 
 </template>
 ```
 
+## vue\PermissionPrimerSheet.vue
+
+```vue
+<template>
+  <div
+    v-if="open"
+    data-primer-sheet
+    :data-primer-variant="variant"
+    :data-primer-permission="permission"
+    :class="[
+      'fixed inset-0 z-50 flex',
+      variant === 'centered' ? 'items-center justify-center p-4' : 'items-end justify-center sm:items-center sm:p-4',
+      className,
+    ]"
+  >
+    <button
+      type="button"
+      aria-label="Dismiss"
+      data-primer-scrim
+      class="absolute inset-0 bg-zinc-950/40 backdrop-blur-[2px]"
+      @click="emit('dismiss', remember)"
+    />
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="primer-title"
+      :class="[
+        'relative w-full max-w-sm bg-white text-center shadow-xl dark:bg-zinc-900',
+        variant === 'centered' ? 'rounded-2xl p-6' : 'rounded-t-3xl p-6 sm:rounded-3xl',
+      ]"
+    >
+      <span
+        v-if="variant === 'sheet'"
+        aria-hidden="true"
+        class="mx-auto mb-4 block h-1 w-9 rounded-full bg-zinc-200 dark:bg-zinc-700"
+      />
+      <div
+        data-primer-hero
+        :class="['mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-3xl', palette.disc]"
+      >
+        <slot name="hero">
+          <UiIcon :name="icon" :size="30" />
+        </slot>
+      </div>
+      <h3 id="primer-title" data-primer-title class="text-base font-semibold text-zinc-900 dark:text-zinc-50">
+        {{ heading }}
+      </h3>
+      <p
+        data-primer-description
+        class="mx-auto mt-1.5 max-w-[19rem] text-[13px] leading-5 text-zinc-500 dark:text-zinc-400"
+      >
+        {{ body }}
+      </p>
+
+      <ul v-if="benefits.length" data-primer-benefits class="mx-auto mt-4 space-y-2 text-left">
+        <li
+          v-for="benefit in benefits"
+          :key="benefit"
+          class="flex items-start gap-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300"
+        >
+          <UiIcon name="check-circle" :size="16" class="mt-0.5 shrink-0 text-emerald-500" />
+          <span>{{ benefit }}</span>
+        </li>
+      </ul>
+
+      <label
+        v-if="showDontAskAgain"
+        data-primer-checkbox-row
+        class="mt-4 flex cursor-pointer items-center justify-center gap-2 text-[12px] text-zinc-500 dark:text-zinc-400"
+      >
+        <input
+          type="checkbox"
+          data-primer-checkbox
+          :checked="remember"
+          class="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800"
+          @change="toggle(($event.target as HTMLInputElement).checked)"
+        />
+        Don&rsquo;t ask again
+      </label>
+
+      <div class="mt-5 space-y-2">
+        <button
+          type="button"
+          data-primer-allow
+          :class="[
+            'w-full rounded-full px-4 py-3 text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900',
+            palette.solid,
+          ]"
+          @click="emit('allow', remember)"
+        >
+          {{ allowLabel }}
+        </button>
+        <button
+          type="button"
+          data-primer-dismiss
+          class="w-full rounded-full border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          @click="emit('dismiss', remember)"
+        >
+          {{ dismissLabel }}
+        </button>
+      </div>
+
+      <p
+        v-if="footnote"
+        data-primer-footnote
+        class="mt-3 text-[11px] leading-4 text-zinc-400 dark:text-zinc-500"
+      >
+        {{ footnote }}
+      </p>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import UiIcon, { type IconName } from './UiIcon.vue';
+
+type Tone = 'indigo' | 'emerald' | 'amber' | 'rose';
+
+const props = withDefaults(
+  defineProps<{
+    open?: boolean;
+    permission?: string;
+    title?: string;
+    description?: string;
+    benefits?: string[];
+    icon?: IconName;
+    tone?: Tone;
+    variant?: 'sheet' | 'centered';
+    allowLabel?: string;
+    dismissLabel?: string;
+    showDontAskAgain?: boolean;
+    dontAskAgain?: boolean;
+    footnote?: string;
+    className?: string;
+  }>(),
+  {
+    open: true,
+    permission: 'Notifications',
+    title: '',
+    description: '',
+    benefits: () => [],
+    icon: 'bell',
+    tone: 'indigo',
+    variant: 'sheet',
+    allowLabel: 'Allow',
+    dismissLabel: 'Not now',
+    showDontAskAgain: false,
+    dontAskAgain: undefined,
+    footnote: 'You can change this any time in Settings.',
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'allow', dontAskAgain: boolean): void;
+  (e: 'dismiss', dontAskAgain: boolean): void;
+  (e: 'dont-ask-again-change', checked: boolean): void;
+}>();
+
+const TONES: Record<Tone, { disc: string; solid: string }> = {
+  indigo: {
+    disc: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300',
+    solid: 'bg-indigo-600 hover:bg-indigo-500 focus-visible:ring-indigo-400',
+  },
+  emerald: {
+    disc: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300',
+    solid: 'bg-emerald-600 hover:bg-emerald-500 focus-visible:ring-emerald-400',
+  },
+  amber: {
+    disc: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300',
+    solid: 'bg-amber-500 hover:bg-amber-400 focus-visible:ring-amber-300',
+  },
+  rose: {
+    disc: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300',
+    solid: 'bg-rose-600 hover:bg-rose-500 focus-visible:ring-rose-400',
+  },
+};
+
+const palette = computed(() => TONES[props.tone] ?? TONES.indigo);
+const heading = computed(() => props.title || `Allow ${props.permission}?`);
+const body = computed(
+  () =>
+    props.description ||
+    `We only use ${props.permission.toLowerCase()} while you are using the app, and never share it with third parties.`,
+);
+
+const remember = ref(Boolean(props.dontAskAgain));
+watch(
+  () => props.dontAskAgain,
+  (next) => {
+    if (next !== undefined) remember.value = next;
+  },
+);
+
+const toggle = (checked: boolean) => {
+  remember.value = checked;
+  emit('dont-ask-again-change', checked);
+};
+
+const onKey = (event: KeyboardEvent) => {
+  if (!props.open || event.key !== 'Escape') return;
+  event.preventDefault();
+  emit('dismiss', remember.value);
+};
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', onKey);
+  onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
+}
+</script>
+```
+
 ## vue\PersonaPresetGrid.vue
 
 ```vue
@@ -59289,6 +60371,229 @@ const threadIndexes = computed(() => Array.from({ length: props.threadRows }, (_
     </div>
   </div>
 </template>
+```
+
+## vue\SkuOptionGrid.vue
+
+```vue
+<template>
+  <div
+    data-sku-grid
+    class="space-y-5 rounded-2xl border border-zinc-200 bg-white p-4 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+    :class="className"
+  >
+    <div v-for="group in groups" :key="group.key" role="group" :aria-label="group.label" :data-sku-group="group.key">
+      <div class="mb-2 flex items-baseline gap-1.5">
+        <span class="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">{{ group.label }}:</span>
+        <span v-if="chosen(group)" data-sku-chosen class="text-[13px] text-zinc-600 dark:text-zinc-400">
+          {{ chosen(group)?.label }}
+        </span>
+        <span v-else data-sku-placeholder class="text-[13px] text-zinc-400 dark:text-zinc-500">
+          Please select
+        </span>
+      </div>
+      <div :class="(group.layout ?? 'chip') === 'card' ? 'grid grid-cols-3 gap-2' : 'flex flex-wrap gap-2'">
+        <button
+          v-for="option in group.options"
+          :key="option.value"
+          type="button"
+          :data-sku-option="option.value"
+          :data-sku-selected="isActive(group, option) ? 'true' : 'false'"
+          :data-sku-layout="group.layout ?? 'chip'"
+          :aria-pressed="isActive(group, option) ? 'true' : 'false'"
+          :disabled="disabled || option.disabled"
+          class="relative transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed"
+          :class="optionClass(group, option)"
+          @click="select(group, option)"
+        >
+          <span
+            v-if="(group.layout ?? 'chip') === 'swatch'"
+            aria-hidden="true"
+            class="block h-full w-full rounded-full border border-black/10"
+            :style="{ backgroundColor: option.color ?? '#d4d4d8' }"
+          />
+          <template v-if="(group.layout ?? 'chip') === 'card'">
+            <img
+              v-if="option.image"
+              :src="option.image"
+              alt=""
+              class="h-14 w-full rounded-md object-cover"
+              loading="lazy"
+            />
+            <span
+              v-else
+              class="flex h-14 w-full items-center justify-center rounded-md bg-zinc-100 text-zinc-400 dark:bg-zinc-800"
+            >
+              <UiIcon name="image" :size="18" />
+            </span>
+          </template>
+          <span :class="labelClass(group)">
+            {{ option.label }}
+          </span>
+          <span v-if="(group.layout ?? 'chip') === 'card'" class="text-[10px] text-zinc-400">
+            {{ option.disabled ? 'Sold out' : option.hint ?? '' }}
+          </span>
+          <span v-if="(group.layout ?? 'chip') !== 'card' && option.disabled" class="sr-only">Sold out</span>
+          <UiIcon
+            v-if="isActive(group, option) && (group.layout ?? 'chip') === 'swatch'"
+            name="check"
+            :size="14"
+            class="absolute inset-0 m-auto text-white drop-shadow"
+          />
+        </button>
+      </div>
+      <p
+        v-if="(group.layout ?? 'chip') !== 'card' && group.options.some((option) => option.disabled)"
+        class="mt-1.5 text-[11px] text-zinc-400 dark:text-zinc-500"
+      >
+        Sold-out options are disabled.
+      </p>
+    </div>
+
+    <div v-if="showQuantity" class="flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-zinc-800">
+      <span class="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Quantity</span>
+      <div data-sku-quantity class="inline-flex items-center overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
+        <button
+          type="button"
+          data-sku-qty-dec
+          aria-label="Decrease quantity"
+          :disabled="disabled || qty <= minQuantity"
+          class="px-2.5 py-1.5 text-zinc-600 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-900"
+          @click="setQty(qty - 1)"
+        >
+          <UiIcon name="minus" :size="14" />
+        </button>
+        <span
+          data-sku-qty
+          role="status"
+          class="min-w-9 border-x border-zinc-200 px-2 py-1.5 text-center font-mono text-[13px] text-zinc-900 dark:border-zinc-700 dark:text-zinc-100"
+        >
+          {{ qty }}
+        </span>
+        <button
+          type="button"
+          data-sku-qty-inc
+          aria-label="Increase quantity"
+          :disabled="disabled || qty >= maxQuantity"
+          class="px-2.5 py-1.5 text-zinc-600 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-900"
+          @click="setQty(qty + 1)"
+        >
+          <UiIcon name="plus" :size="14" />
+        </button>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      data-sku-cta
+      :disabled="!ready"
+      class="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+      @click="ready && emit('add', { values: value, quantity: qty })"
+    >
+      {{ ctaLabel }}{{ price ? ` · ${price}` : '' }}
+    </button>
+    <p v-if="missing.length" data-sku-hint class="text-center text-[11px] text-zinc-400 dark:text-zinc-500">
+      Select {{ missing.map((group) => group.label.toLowerCase()).join(' & ') }} to continue
+    </p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import UiIcon from './UiIcon.vue';
+
+interface SkuOption {
+  value: string;
+  label: string;
+  color?: string;
+  image?: string;
+  hint?: string;
+  disabled?: boolean;
+}
+
+interface SkuGroup {
+  key: string;
+  label: string;
+  options: SkuOption[];
+  layout?: 'swatch' | 'chip' | 'card';
+  required?: boolean;
+}
+
+const props = withDefaults(
+  defineProps<{
+    groups?: SkuGroup[];
+    value?: Record<string, string>;
+    quantity?: number;
+    minQuantity?: number;
+    maxQuantity?: number;
+    price?: string;
+    ctaLabel?: string;
+    showQuantity?: boolean;
+    disabled?: boolean;
+    className?: string;
+  }>(),
+  {
+    groups: () => [],
+    value: () => ({}),
+    quantity: 1,
+    minQuantity: 1,
+    maxQuantity: 99,
+    price: '',
+    ctaLabel: 'Add to cart',
+    showQuantity: true,
+    disabled: false,
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'select', key: string, option: SkuOption, values: Record<string, string>): void;
+  (e: 'quantity-change', quantity: number): void;
+  (e: 'add', payload: { values: Record<string, string>; quantity: number }): void;
+}>();
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+const qty = computed(() =>
+  clamp(Number.isFinite(props.quantity) ? props.quantity : props.minQuantity, props.minQuantity, props.maxQuantity),
+);
+const missing = computed(() => props.groups.filter((group) => group.required !== false && !props.value[group.key]));
+const ready = computed(() => missing.value.length === 0 && !props.disabled);
+
+const isActive = (group: SkuGroup, option: SkuOption) => option.value === props.value[group.key];
+const chosen = (group: SkuGroup) => group.options.find((option) => option.value === props.value[group.key]);
+
+const select = (group: SkuGroup, option: SkuOption) => {
+  if (props.disabled || option.disabled) return;
+  emit('select', group.key, option, { ...props.value, [group.key]: option.value });
+};
+
+const setQty = (next: number) => {
+  if (props.disabled) return;
+  const bounded = clamp(next, props.minQuantity, props.maxQuantity);
+  if (bounded !== qty.value) emit('quantity-change', bounded);
+};
+
+const optionClass = (group: SkuGroup, option: SkuOption) => {
+  const layout = group.layout ?? 'chip';
+  const active = isActive(group, option);
+  const inert = props.disabled || option.disabled;
+  if (layout === 'swatch') {
+    return `h-9 w-9 rounded-full border-2 ${active ? 'border-indigo-600 ring-2 ring-indigo-100 dark:ring-indigo-950' : 'border-zinc-200 dark:border-zinc-700'} ${inert ? 'opacity-40' : ''}`;
+  }
+  if (layout === 'card') {
+    return `flex flex-col items-center gap-1 rounded-lg border p-1.5 ${active ? 'border-indigo-600 ring-1 ring-indigo-200 dark:ring-indigo-900' : 'border-zinc-200 dark:border-zinc-700'} ${inert ? 'opacity-40' : ''}`;
+  }
+  return `rounded-full border px-3 py-1.5 text-[13px] ${active ? 'border-indigo-600 bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' : 'border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300'} ${inert ? 'opacity-40' : ''}`;
+};
+
+const labelClass = (group: SkuGroup) => {
+  const layout = group.layout ?? 'chip';
+  if (layout === 'swatch') return 'sr-only';
+  if (layout === 'card') return 'w-full truncate text-center text-[11px] text-zinc-700 dark:text-zinc-300';
+  return '';
+};
+</script>
 ```
 
 ## vue\SourcesCitation.vue
@@ -72885,6 +74190,200 @@ if (typeof customElements !== 'undefined' && !customElements.get('breadcrumb-tra
   customElements.define('breadcrumb-trail', BreadcrumbElement);
 }
 export default BreadcrumbElement;
+```
+
+## vanilla\CameraCaptureSheet.js
+
+```js
+/**
+ * CameraCaptureSheet - Vanilla Web Component
+ * Usage: <camera-capture-sheet open mode="scan"></camera-capture-sheet>
+ * Attributes: open, title, modes (JSON), mode, flash (off|on|auto), no-auto, hint, gallery-image
+ * Events: close / flash-toggle {flash} / filter / auto-toggle {autoDetect} / mode-change {mode} / capture / gallery
+ *
+ * Presentational overlay only - it never calls getUserMedia. Consumers can drop
+ * a live <video> into the viewfinder via a `data-camera-preview` child.
+ */
+import uiIcon from './UiIcon.js';
+
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const DEFAULT_MODES = [
+  { id: 'scan', label: 'Scan', icon: 'image' },
+  { id: 'photo', label: 'Photo', icon: 'sparkles' },
+  { id: 'video', label: 'Video', icon: 'zap' },
+];
+
+const NEXT_FLASH = { off: 'on', on: 'auto', auto: 'off' };
+
+const parseModes = (raw) => {
+  if (!raw) return DEFAULT_MODES;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_MODES;
+  } catch {
+    return DEFAULT_MODES;
+  }
+};
+
+export class CameraCaptureSheetElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['open', 'title', 'modes', 'mode', 'flash', 'no-auto', 'hint', 'gallery-image'];
+  }
+
+  constructor() {
+    super();
+    this._onKey = (event) => {
+      if (!this.hasAttribute('open') || event.key !== 'Escape') return;
+      event.preventDefault();
+      this._emit('close');
+    };
+  }
+
+  connectedCallback() {
+    if (typeof document !== 'undefined') document.addEventListener('keydown', this._onKey);
+    this.render();
+  }
+
+  disconnectedCallback() {
+    if (typeof document !== 'undefined') document.removeEventListener('keydown', this._onKey);
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = hostClass ? `${hostClass}${user ? ` ${user}` : ''}` : user;
+    if (this.className !== next) this.className = next;
+  }
+
+  _emit(type, detail = {}) {
+    this.dispatchEvent(new CustomEvent(type, { bubbles: true, detail }));
+  }
+
+  render() {
+    if (!this.hasAttribute('open')) {
+      this.innerHTML = '';
+      this._applyHostClass('');
+      return;
+    }
+    this._applyHostClass('block');
+
+    const title = this.getAttribute('title') || 'Scan document';
+    const modes = parseModes(this.getAttribute('modes'));
+    const mode = this.getAttribute('mode') || 'scan';
+    const flash = ['on', 'auto'].includes(this.getAttribute('flash')) ? this.getAttribute('flash') : 'off';
+    const autoDetect = !this.hasAttribute('no-auto');
+    const hint = this.getAttribute('hint') || 'Align the document inside the frame';
+    const galleryImage = this.getAttribute('gallery-image') || '';
+
+    // Preserve a consumer-supplied live preview (<video data-camera-preview>) across re-renders.
+    const preview = this.querySelector('[data-camera-preview]');
+
+    const modeHtml = modes
+      .map((entry) => {
+        const active = entry.id === mode;
+        return `<button type="button" data-camera-mode="${escapeAttribute(entry.id)}" data-camera-mode-active="${
+          active ? 'true' : 'false'
+        }" aria-pressed="${active ? 'true' : 'false'}"
+          class="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+            active ? 'bg-white text-zinc-900' : 'text-zinc-400 hover:text-white'
+          }">${entry.icon ? uiIcon(entry.icon, { size: 14 }) : ''}${escapeAttribute(entry.label)}</button>`;
+      })
+      .join('');
+
+    this.innerHTML = `<div data-camera-sheet role="dialog" aria-modal="true" aria-label="${escapeAttribute(title)}"
+        class="fixed inset-0 z-50 flex flex-col bg-zinc-950 text-white">
+      <div data-camera-topbar class="flex items-center justify-between px-4 py-3">
+        <button type="button" data-camera-close aria-label="Close camera"
+          class="rounded-full p-2 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white">${uiIcon('x', { size: 20 })}</button>
+        <p data-camera-title class="text-sm font-semibold tracking-wide">${escapeAttribute(title)}</p>
+        <div class="flex items-center gap-1">
+          <button type="button" data-camera-flash data-camera-flash-state="${flash}" aria-label="Flash ${flash}"
+            aria-pressed="${flash !== 'off'}"
+            class="rounded-full p-2 transition-colors ${
+              flash === 'off' ? 'text-zinc-300 hover:text-white' : 'bg-white/15 text-amber-300 hover:text-amber-200'
+            }">${uiIcon('zap', { size: 18 })}</button>
+          <button type="button" data-camera-filter aria-label="Filters"
+            class="rounded-full p-2 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white">${uiIcon('sparkles', { size: 18 })}</button>
+          <button type="button" data-camera-auto aria-label="Auto capture" aria-pressed="${autoDetect}"
+            class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              autoDetect ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400 hover:text-white'
+            }">Auto</button>
+        </div>
+      </div>
+      <div class="relative flex flex-1 items-center justify-center px-5">
+        <div data-camera-viewfinder
+          class="relative aspect-[3/4] w-full max-w-sm overflow-hidden rounded-2xl bg-gradient-to-b from-zinc-800 via-zinc-900 to-black">
+          <span aria-hidden="true" data-camera-preview-slot
+            class="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(255,255,255,0.10),transparent_60%)]"></span>
+          <div data-camera-frame data-camera-frame-active="${autoDetect ? 'true' : 'false'}" aria-hidden="true"
+            class="absolute inset-6 transition-opacity ${autoDetect ? 'opacity-100' : 'opacity-0'}">
+            <span class="absolute left-0 top-0 h-8 w-8 rounded-tl-lg border-l-2 border-t-2 border-blue-400"></span>
+            <span class="absolute right-0 top-0 h-8 w-8 rounded-tr-lg border-r-2 border-t-2 border-blue-400"></span>
+            <span class="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-2 border-l-2 border-blue-400"></span>
+            <span class="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-2 border-r-2 border-blue-400"></span>
+          </div>
+          <p data-camera-hint class="absolute inset-x-6 bottom-4 text-center text-[11px] leading-4 text-white/70">${escapeAttribute(
+            hint
+          )}</p>
+        </div>
+      </div>
+      <div data-camera-modes class="flex justify-center gap-1 px-4 pt-3">${modeHtml}</div>
+      <div class="flex items-center justify-between px-8 pb-8 pt-4">
+        <button type="button" data-camera-gallery aria-label="Open gallery"
+          class="h-11 w-11 overflow-hidden rounded-lg border border-white/20 bg-white/5">${
+            galleryImage
+              ? `<img src="${escapeAttribute(galleryImage)}" alt="" class="h-full w-full object-cover" />`
+              : `<span class="flex h-full w-full items-center justify-center text-zinc-500">${uiIcon('image', { size: 18 })}</span>`
+          }</button>
+        <button type="button" data-camera-shutter aria-label="Take picture"
+          class="group relative flex h-[72px] w-[72px] items-center justify-center rounded-full border-[3px] border-white/85 transition-transform active:scale-95">
+          <span class="h-[58px] w-[58px] rounded-full bg-white transition-colors group-active:bg-zinc-200"></span>
+        </button>
+        <span aria-hidden="true" class="h-11 w-11"></span>
+      </div>
+    </div>`;
+
+    if (preview) {
+      const slot = this.querySelector('[data-camera-preview-slot]');
+      if (slot) slot.replaceWith(preview);
+    }
+
+    this.querySelector('[data-camera-close]')?.addEventListener('click', () => this._emit('close'));
+    this.querySelector('[data-camera-flash]')?.addEventListener('click', () => {
+      this._emit('flash-toggle', { flash: NEXT_FLASH[flash] });
+    });
+    this.querySelector('[data-camera-filter]')?.addEventListener('click', () => this._emit('filter'));
+    this.querySelector('[data-camera-auto]')?.addEventListener('click', () => {
+      this._emit('auto-toggle', { autoDetect: !autoDetect });
+    });
+    this.querySelectorAll('[data-camera-mode]').forEach((button) => {
+      button.addEventListener('click', () => {
+        this._emit('mode-change', { mode: button.getAttribute('data-camera-mode') });
+      });
+    });
+    this.querySelector('[data-camera-shutter]')?.addEventListener('click', () => this._emit('capture'));
+    this.querySelector('[data-camera-gallery]')?.addEventListener('click', () => this._emit('gallery'));
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('camera-capture-sheet')) {
+  customElements.define('camera-capture-sheet', CameraCaptureSheetElement);
+}
+export default CameraCaptureSheetElement;
 ```
 
 ## vanilla\CampsiteHandoff.js
@@ -90952,6 +92451,214 @@ if (typeof customElements !== 'undefined' && !customElements.get('permission-mat
 export default PermissionMatrixElement;
 ```
 
+## vanilla\PermissionPrimerSheet.js
+
+```js
+/**
+ * PermissionPrimerSheet - Vanilla Web Component
+ * Usage: <permission-primer-sheet permission="Location" benefits='["Find stores near you"]' open></permission-primer-sheet>
+ * Attributes: open, permission, title, description, benefits (JSON), icon, hero (emoji), tone, variant, allow-label, dismiss-label, ask-again, checked, footnote
+ * Events: allow {dontAskAgain} / dismiss {dontAskAgain} / dont-ask-again-change {checked}
+ */
+import uiIcon from './UiIcon.js';
+
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const TONES = {
+  indigo: {
+    disc: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300',
+    solid: 'bg-indigo-600 hover:bg-indigo-500 focus-visible:ring-indigo-400',
+  },
+  emerald: {
+    disc: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300',
+    solid: 'bg-emerald-600 hover:bg-emerald-500 focus-visible:ring-emerald-400',
+  },
+  amber: {
+    disc: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300',
+    solid: 'bg-amber-500 hover:bg-amber-400 focus-visible:ring-amber-300',
+  },
+  rose: {
+    disc: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300',
+    solid: 'bg-rose-600 hover:bg-rose-500 focus-visible:ring-rose-400',
+  },
+};
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+export class PermissionPrimerSheetElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['open', 'permission', 'title', 'description', 'benefits', 'icon', 'hero', 'tone', 'variant', 'allow-label', 'dismiss-label', 'ask-again', 'footnote'];
+  }
+
+  constructor() {
+    super();
+    this._onKey = (event) => {
+      if (!this.open || event.key !== 'Escape') return;
+      event.preventDefault();
+      this._emit('dismiss');
+    };
+  }
+
+  get open() {
+    return this.hasAttribute('open');
+  }
+
+  set open(next) {
+    if (next) this.setAttribute('open', '');
+    else this.removeAttribute('open');
+  }
+
+  get checked() {
+    return this._remember ?? this.hasAttribute('checked');
+  }
+
+  set checked(next) {
+    this._remember = Boolean(next);
+    this.toggleAttribute('checked', Boolean(next));
+  }
+
+  connectedCallback() {
+    if (typeof document !== 'undefined') document.addEventListener('keydown', this._onKey);
+    this.render();
+  }
+
+  disconnectedCallback() {
+    if (typeof document !== 'undefined') document.removeEventListener('keydown', this._onKey);
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = hostClass ? `${hostClass}${user ? ` ${user}` : ''}` : user;
+    if (this.className !== next) this.className = next;
+  }
+
+  _emit(type) {
+    this.dispatchEvent(new CustomEvent(type, { detail: { dontAskAgain: this.checked } }));
+  }
+
+  _toggle(checked) {
+    // The native checkbox already reflects the new state; only sync the
+    // attribute so re-renders (and consumers reading `checked`) stay honest.
+    if (this.checked !== checked) this.checked = checked;
+    this.dispatchEvent(new CustomEvent('dont-ask-again-change', { detail: { checked } }));
+  }
+
+  render() {
+    if (!this.open) {
+      this.innerHTML = '';
+      this._applyHostClass('');
+      return;
+    }
+    this._applyHostClass('block');
+
+    const permission = this.getAttribute('permission') || 'Notifications';
+    const title = this.getAttribute('title') || `Allow ${permission}?`;
+    const description =
+      this.getAttribute('description') ||
+      `We only use ${permission.toLowerCase()} while you are using the app, and never share it with third parties.`;
+    const benefits = parseJson(this.getAttribute('benefits'), []);
+    const hero = this.getAttribute('hero');
+    const icon = this.getAttribute('icon') || 'bell';
+    const variant = this.getAttribute('variant') === 'centered' ? 'centered' : 'sheet';
+    const allowLabel = this.getAttribute('allow-label') || 'Allow';
+    const dismissLabel = this.getAttribute('dismiss-label') || 'Not now';
+    const showAskAgain = this.hasAttribute('ask-again');
+    const footnote = this.getAttribute('footnote') ?? 'You can change this any time in Settings.';
+    const palette = TONES[this.getAttribute('tone')] || TONES.indigo;
+
+    const heroInner = hero
+      ? `<span aria-hidden="true">${escapeAttribute(hero)}</span>`
+      : uiIcon(icon, { size: 30 });
+
+    const benefitHtml = benefits.length
+      ? `<ul data-primer-benefits class="mx-auto mt-4 space-y-2 text-left">${benefits
+          .map(
+            (benefit) => `<li class="flex items-start gap-2 text-[13px] leading-5 text-zinc-600 dark:text-zinc-300">
+              <span class="mt-0.5 shrink-0 text-emerald-500">${uiIcon('check-circle', { size: 16 })}</span>
+              <span>${escapeAttribute(benefit)}</span>
+            </li>`
+          )
+          .join('')}</ul>`
+      : '';
+
+    const askAgainHtml = showAskAgain
+      ? `<label data-primer-checkbox-row class="mt-4 flex cursor-pointer items-center justify-center gap-2 text-[12px] text-zinc-500 dark:text-zinc-400">
+          <input type="checkbox" data-primer-checkbox ${this.checked ? 'checked' : ''}
+            class="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800" />
+          Don&rsquo;t ask again
+        </label>`
+      : '';
+
+    this.innerHTML = `<div data-primer-sheet data-primer-variant="${variant}" data-primer-permission="${escapeAttribute(permission)}"
+        class="fixed inset-0 z-50 flex ${
+          variant === 'centered' ? 'items-center justify-center p-4' : 'items-end justify-center sm:items-center sm:p-4'
+        }">
+      <button type="button" aria-label="Dismiss" data-primer-scrim class="absolute inset-0 bg-zinc-950/40 backdrop-blur-[2px]"></button>
+      <div role="dialog" aria-modal="true" aria-labelledby="primer-title"
+        class="relative w-full max-w-sm bg-white text-center shadow-xl dark:bg-zinc-900 ${
+          variant === 'centered' ? 'rounded-2xl p-6' : 'rounded-t-3xl p-6 sm:rounded-3xl'
+        }">
+        ${
+          variant === 'sheet'
+            ? '<span aria-hidden="true" class="mx-auto mb-4 block h-1 w-9 rounded-full bg-zinc-200 dark:bg-zinc-700"></span>'
+            : ''
+        }
+        <div data-primer-hero class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-3xl ${palette.disc}">${heroInner}</div>
+        <h3 id="primer-title" data-primer-title class="text-base font-semibold text-zinc-900 dark:text-zinc-50">${escapeAttribute(title)}</h3>
+        <p data-primer-description class="mx-auto mt-1.5 max-w-[19rem] text-[13px] leading-5 text-zinc-500 dark:text-zinc-400">${escapeAttribute(description)}</p>
+        ${benefitHtml}
+        ${askAgainHtml}
+        <div class="mt-5 space-y-2">
+          <button type="button" data-primer-allow
+            class="w-full rounded-full px-4 py-3 text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 ${palette.solid}">${escapeAttribute(allowLabel)}</button>
+          <button type="button" data-primer-dismiss
+            class="w-full rounded-full border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">${escapeAttribute(dismissLabel)}</button>
+        </div>
+        ${
+          footnote
+            ? `<p data-primer-footnote class="mt-3 text-[11px] leading-4 text-zinc-400 dark:text-zinc-500">${escapeAttribute(footnote)}</p>`
+            : ''
+        }
+      </div>
+    </div>`;
+
+    this.querySelector('[data-primer-scrim]')?.addEventListener('click', () => this._emit('dismiss'));
+    this.querySelector('[data-primer-allow]')?.addEventListener('click', () => this._emit('allow'));
+    this.querySelector('[data-primer-dismiss]')?.addEventListener('click', () => this._emit('dismiss'));
+    this.querySelector('[data-primer-checkbox]')?.addEventListener('change', (event) => {
+      this._toggle(Boolean(event.target.checked));
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('permission-primer-sheet')) {
+  customElements.define('permission-primer-sheet', PermissionPrimerSheetElement);
+}
+export default PermissionPrimerSheetElement;
+```
+
 ## vanilla\PersonaPresetGrid.js
 
 ```js
@@ -98343,6 +100050,256 @@ export default SkeletonChatScreenElement;
 if (!customElements.get('skeleton-chat-screen')) {
   customElements.define('skeleton-chat-screen', SkeletonChatScreenElement);
 }
+```
+
+## vanilla\SkuOptionGrid.js
+
+```js
+/**
+ * SkuOptionGrid - Vanilla Web Component
+ * Usage: <sku-option-grid groups='[{"key":"color","label":"Color","layout":"swatch","options":[...]}]' value='{"color":"black"}' price="$48"></sku-option-grid>
+ * Attributes: groups (JSON), value (JSON map), quantity, min-quantity, max-quantity, price, cta-label, no-quantity, disabled
+ * Events: select {key,value,values} / quantity-change {quantity} / add {values,quantity}
+ */
+import uiIcon from './UiIcon.js';
+
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+export class SkuOptionGridElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['groups', 'value', 'quantity', 'min-quantity', 'max-quantity', 'price', 'cta-label', 'no-quantity', 'disabled'];
+  }
+
+  get groups() {
+    const list = parseJson(this.getAttribute('groups'), []);
+    return Array.isArray(list) ? list.filter((group) => group && group.key) : [];
+  }
+
+  set groups(list) {
+    this.setAttribute('groups', JSON.stringify(list || []));
+  }
+
+  get value() {
+    return parseJson(this.getAttribute('value'), {});
+  }
+
+  set value(map) {
+    this.setAttribute('value', JSON.stringify(map || {}));
+  }
+
+  get quantity() {
+    const min = this._min;
+    const max = this._max;
+    const raw = Number(this.getAttribute('quantity'));
+    return clamp(Number.isFinite(raw) && raw > 0 ? raw : min, min, max);
+  }
+
+  set quantity(next) {
+    this.setAttribute('quantity', String(next));
+  }
+
+  get _min() {
+    const raw = Number(this.getAttribute('min-quantity'));
+    return Number.isFinite(raw) && raw >= 0 ? raw : 1;
+  }
+
+  get _max() {
+    const raw = Number(this.getAttribute('max-quantity'));
+    return Number.isFinite(raw) && raw >= this._min ? raw : 99;
+  }
+
+  get _disabled() {
+    return this.hasAttribute('disabled');
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  _optionHtml(group, option, current, disabled) {
+    const layout = group.layout === 'swatch' || group.layout === 'card' ? group.layout : 'chip';
+    const active = String(option.value) === current;
+    const inert = disabled || Boolean(option.disabled);
+    const base = 'relative transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed';
+    const cls =
+      layout === 'swatch'
+        ? `h-9 w-9 rounded-full border-2 ${active ? 'border-indigo-600 ring-2 ring-indigo-100 dark:ring-indigo-950' : 'border-zinc-200 dark:border-zinc-700'} ${inert ? 'opacity-40' : ''}`
+        : layout === 'card'
+          ? `flex flex-col items-center gap-1 rounded-lg border p-1.5 ${active ? 'border-indigo-600 ring-1 ring-indigo-200 dark:ring-indigo-900' : 'border-zinc-200 dark:border-zinc-700'} ${inert ? 'opacity-40' : ''}`
+          : `rounded-full border px-3 py-1.5 text-[13px] ${active ? 'border-indigo-600 bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' : 'border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300'} ${inert ? 'opacity-40' : ''}`;
+
+    const swatch =
+      layout === 'swatch'
+        ? `<span aria-hidden="true" class="block h-full w-full rounded-full border border-black/10" style="background-color:${escapeAttribute(option.color || '#d4d4d8')}"></span>`
+        : '';
+    const media =
+      layout === 'card'
+        ? option.image
+          ? `<img src="${escapeAttribute(option.image)}" alt="" loading="lazy" class="h-14 w-full rounded-md object-cover" />`
+          : `<span class="flex h-14 w-full items-center justify-center rounded-md bg-zinc-100 text-zinc-400 dark:bg-zinc-800">${uiIcon('image', { size: 18 })}</span>`
+        : '';
+    const labelCls =
+      layout === 'swatch'
+        ? 'sr-only'
+        : layout === 'card'
+          ? 'w-full truncate text-center text-[11px] text-zinc-700 dark:text-zinc-300'
+          : '';
+    const caption =
+      layout === 'card'
+        ? `<span class="text-[10px] text-zinc-400">${option.disabled ? 'Sold out' : escapeAttribute(option.hint || '')}</span>`
+        : option.disabled
+          ? '<span class="sr-only">Sold out</span>'
+          : '';
+    const tick = active && layout === 'swatch' ? uiIcon('check', { size: 14, className: 'absolute inset-0 m-auto text-white drop-shadow' }) : '';
+
+    return `<button type="button" data-sku-option="${escapeAttribute(option.value)}" data-sku-selected="${active ? 'true' : 'false'}"
+      data-sku-layout="${layout}" aria-pressed="${active ? 'true' : 'false'}" ${inert ? 'disabled' : ''}
+      class="${base} ${cls}">${swatch}${media}<span class="${labelCls}">${escapeAttribute(option.label ?? option.value)}</span>${caption}${tick}</button>`;
+  }
+
+  render() {
+    this._applyHostClass('block');
+
+    const groups = this.groups;
+    const value = this.value;
+    const disabled = this._disabled;
+    const qty = this.quantity;
+    const min = this._min;
+    const max = this._max;
+    const price = this.getAttribute('price') || '';
+    const ctaLabel = this.getAttribute('cta-label') || 'Add to cart';
+    const showQuantity = !this.hasAttribute('no-quantity');
+    const missing = groups.filter((group) => group.required !== false && !value[group.key]);
+    const ready = missing.length === 0 && !disabled;
+
+    const groupHtml = groups
+      .map((group) => {
+        const layout = group.layout === 'swatch' || group.layout === 'card' ? group.layout : 'chip';
+        const chosen = (group.options || []).find((option) => String(option.value) === String(value[group.key]));
+        const head = chosen
+          ? `<span class="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">${escapeAttribute(group.label)}:</span>
+             <span data-sku-chosen class="text-[13px] text-zinc-600 dark:text-zinc-400">${escapeAttribute(chosen.label ?? chosen.value)}</span>`
+          : `<span class="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">${escapeAttribute(group.label)}:</span>
+             <span data-sku-placeholder class="text-[13px] text-zinc-400 dark:text-zinc-500">Please select</span>`;
+        const options = (group.options || [])
+          .filter((option) => option && option.value !== undefined)
+          .map((option) => this._optionHtml(group, option, String(value[group.key] ?? ''), disabled))
+          .join('');
+        const soldOutNote =
+          layout !== 'card' && (group.options || []).some((option) => option.disabled)
+            ? '<p class="mt-1.5 text-[11px] text-zinc-400 dark:text-zinc-500">Sold-out options are disabled.</p>'
+            : '';
+        return `<div role="group" aria-label="${escapeAttribute(group.label)}" data-sku-group="${escapeAttribute(group.key)}">
+          <div class="mb-2 flex items-baseline gap-1.5">${head}</div>
+          <div class="${layout === 'card' ? 'grid grid-cols-3 gap-2' : 'flex flex-wrap gap-2'}">${options}</div>
+          ${soldOutNote}
+        </div>`;
+      })
+      .join('');
+
+    const quantityHtml = showQuantity
+      ? `<div class="flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-zinc-800">
+          <span class="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Quantity</span>
+          <div data-sku-quantity class="inline-flex items-center overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
+            <button type="button" data-sku-qty-dec aria-label="Decrease quantity" ${disabled || qty <= min ? 'disabled' : ''}
+              class="px-2.5 py-1.5 text-zinc-600 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-900">${uiIcon('minus', { size: 14 })}</button>
+            <span data-sku-qty role="status" class="min-w-9 border-x border-zinc-200 px-2 py-1.5 text-center font-mono text-[13px] text-zinc-900 dark:border-zinc-700 dark:text-zinc-100">${qty}</span>
+            <button type="button" data-sku-qty-inc aria-label="Increase quantity" ${disabled || qty >= max ? 'disabled' : ''}
+              class="px-2.5 py-1.5 text-zinc-600 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-900">${uiIcon('plus', { size: 14 })}</button>
+          </div>
+        </div>`
+      : '';
+
+    const hint = missing.length
+      ? `<p data-sku-hint class="text-center text-[11px] text-zinc-400 dark:text-zinc-500">Select ${missing
+          .map((group) => String(group.label).toLowerCase())
+          .join(' & ')} to continue</p>`
+      : '';
+
+    this.innerHTML = `<div data-sku-grid class="space-y-5 rounded-2xl border border-zinc-200 bg-white p-4 text-sm dark:border-zinc-800 dark:bg-zinc-950">
+      ${groupHtml}
+      ${quantityHtml}
+      <button type="button" data-sku-cta ${ready ? '' : 'disabled'}
+        class="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500">${escapeAttribute(
+          ctaLabel
+        )}${price ? ` &middot; ${escapeAttribute(price)}` : ''}</button>
+      ${hint}
+    </div>`;
+
+    this.querySelectorAll('[data-sku-option]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (disabled) return;
+        const groupEl = button.closest('[data-sku-group]');
+        const group = groups.find((entry) => String(entry.key) === groupEl?.getAttribute('data-sku-group'));
+        const option = (group?.options || []).find(
+          (entry) => String(entry.value) === button.getAttribute('data-sku-option')
+        );
+        if (!group || !option || option.disabled) return;
+        const next = { ...this.value, [group.key]: option.value };
+        this.value = next;
+        this.dispatchEvent(
+          new CustomEvent('select', { detail: { key: group.key, value: option.value, values: next } })
+        );
+      });
+    });
+
+    this.querySelector('[data-sku-qty-dec]')?.addEventListener('click', () => {
+      if (disabled) return;
+      const next = clamp(qty - 1, min, max);
+      if (next === qty) return;
+      this.quantity = next;
+      this.dispatchEvent(new CustomEvent('quantity-change', { detail: { quantity: next } }));
+    });
+    this.querySelector('[data-sku-qty-inc]')?.addEventListener('click', () => {
+      if (disabled) return;
+      const next = clamp(qty + 1, min, max);
+      if (next === qty) return;
+      this.quantity = next;
+      this.dispatchEvent(new CustomEvent('quantity-change', { detail: { quantity: next } }));
+    });
+    this.querySelector('[data-sku-cta]')?.addEventListener('click', () => {
+      if (!ready) return;
+      this.dispatchEvent(new CustomEvent('add', { detail: { values: this.value, quantity: this.quantity } }));
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('sku-option-grid')) {
+  customElements.define('sku-option-grid', SkuOptionGridElement);
+}
+export default SkuOptionGridElement;
 ```
 
 ## vanilla\SourcesCitation.js

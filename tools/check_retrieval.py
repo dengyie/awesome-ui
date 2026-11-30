@@ -86,6 +86,15 @@ FIXTURES = [
     ("segmented control", "SegmentedControl"),
     ("分段控制", "SegmentedControl"),
     ("分段切换", "SegmentedControl"),
+    # v6.2.0 mobile commerce / permission / capture patterns: sku selection,
+    # the pre-permission primer (before the OS prompt) and the scan overlay
+    ("sku", "SkuOptionGrid"),
+    ("规格选择", "SkuOptionGrid"),
+    ("variants", "SkuOptionGrid"),
+    ("permission prompt", "PermissionPrimerSheet"),
+    ("权限申请", "PermissionPrimerSheet"),
+    ("document scan", "CameraCaptureSheet"),
+    ("拍照", "CameraCaptureSheet"),
     # CJK capability verbs (desc-driven CAPABILITY_ALIASES): agents ask by
     # behavior ("a table I can sort", "a drag-droppable board"), not just nouns
     ("表格 排序", "DataTable"),

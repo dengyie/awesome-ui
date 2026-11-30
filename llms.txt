@@ -1179,3 +1179,15 @@ When user requests AI chat, assistant, agent dashboard, or canvas interfaces:
    - React: react/SegmentedControl.tsx
    - Vue 3: vue/SegmentedControl.vue
    - Vanilla: vanilla/SegmentedControl.js (custom element `<segmented-control>`, attributes `options` (JSON [{value,label,icon,badge}])/`value`/`variant` ('pill'|'underline')/`size` ('sm'|'md')/`disabled`/`full-width`/`aria-label`; properties `options`/`value`; event `change` {value})
+266. SkuOptionGrid: stacked SKU option selector — per-group header with "Color:" plus the chosen value or a Please select placeholder, swatch dots / pill chips / image-tile layouts, sold-out options disabled with a Sold out caption, quantity stepper clamped to min/max and a full-width CTA gated until every required group is chosen (fires select {key,value,values} / quantity-change {quantity} / add {values,quantity}).
+   - React: react/SkuOptionGrid.tsx
+   - Vue 3: vue/SkuOptionGrid.vue
+   - Vanilla: vanilla/SkuOptionGrid.js (custom element `<sku-option-grid>`, attributes `groups` (JSON [{key,label,layout,required,options:[{value,label,color,image,hint,disabled}]}])/`value` (JSON map)/`quantity`/`min-quantity`/`max-quantity`/`price`/`cta-label`/`no-quantity`/`disabled`; properties `groups`/`value`/`quantity`; events `select` {key,value,values}/`quantity-change` {quantity}/`add` {values,quantity})
+267. PermissionPrimerSheet: pre-permission primer sheet — bottom-docked or centered dialog with a hero icon disc, benefit bullet list, primary filled Allow capsule above an outlined Not now, optional "Don't ask again" checkbox and settings footnote, with backdrop/Escape dismissal (fires allow {dontAskAgain} / dismiss {dontAskAgain} / dont-ask-again-change {checked}).
+   - React: react/PermissionPrimerSheet.tsx
+   - Vue 3: vue/PermissionPrimerSheet.vue
+   - Vanilla: vanilla/PermissionPrimerSheet.js (custom element `<permission-primer-sheet>`, attributes `open`/`permission`/`title`/`description`/`benefits` (JSON)/`icon`/`hero` (emoji)/`tone` ('indigo'|'emerald'|'amber'|'rose')/`variant` ('sheet'|'centered')/`allow-label`/`dismiss-label`/`ask-again`/`checked`/`footnote`; properties `open`/`checked`; events `allow` {dontAskAgain}/`dismiss` {dontAskAgain}/`dont-ask-again-change` {checked})
+268. CameraCaptureSheet: full-bleed dark capture overlay — top control row (close / flash cycling off-on-auto / filters / auto toggle), viewfinder with document edge brackets and an alignment hint, mode chips (Scan/Photo/Video) and a concentric double-ring shutter flanked by the gallery thumb; presentational only and never calls getUserMedia (fires close / flash-toggle {flash} / filter / auto-toggle {autoDetect} / mode-change {mode} / capture / gallery).
+   - React: react/CameraCaptureSheet.tsx
+   - Vue 3: vue/CameraCaptureSheet.vue
+   - Vanilla: vanilla/CameraCaptureSheet.js (custom element `<camera-capture-sheet>`, attributes `open`/`title`/`modes` (JSON [{id,label,icon}])/`mode`/`flash` ('off'|'on'|'auto')/`no-auto`/`hint`/`gallery-image`; events `close`/`flash-toggle` {flash}/`filter`/`auto-toggle` {autoDetect}/`mode-change` {mode}/`capture`/`gallery`)

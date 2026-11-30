@@ -74,11 +74,11 @@
 
 > 表内 36 行对应 36 张样张；其中 3 张（Alan / Google Photos / Numo）只有局部被本轮新组件覆盖，其余部分仍归既有组件。
 
-## P2 待议族（本轮不立项，登记备查）
+## P2 待议族（v6.2.0 已全部转正）
 
-1. **CameraCaptureSheet**：`mobile/256_MacroFactor.png` + `mobile/260_Google_Drive.png`——取景器 + 多模式识别抽屉 + 快门/扫描框。需要摄像头权限与 getUserMedia，超出"纯展示单文件组件"边界，暂不立项。
-2. **PermissionPrimerSheet**：`mobile/216_Chick-fil-A.png` + `mobile/212_UNIQLO.png`——系统权限预申请（"允许通知？" 的 pre-prompt）。与 `#228 PermissionDeniedState` 是拒绝后状态互补，但更像产品流程而非 UI 原子，暂缓。
-3. **SkuOptionGrid**：`commerce/148_TikTok.png`——颜色/尺码矩阵选择（带库存禁用态）。属 ActionSheet 内部的专用内容体，等第二个样张证据再立项。
+1. **CameraCaptureSheet**：`mobile/256_MacroFactor.png` + `mobile/260_Google_Drive.png`——取景器 + 多模式识别抽屉 + 快门/扫描框。原顾虑是 getUserMedia 超出"纯展示单文件组件"边界；v6.2.0 以**纯展示浮层**收口（真实画面由 `children` / `<video data-camera-preview>` 注入）→ `#268`。
+2. **PermissionPrimerSheet**：`mobile/216_Chick-fil-A.png` + `mobile/212_UNIQLO.png`——系统权限预申请（"允许通知？" 的 pre-prompt）。与 `#228 PermissionDeniedState`（拒绝后恢复）互补，作为独立原子成立 → `#267`。
+3. **SkuOptionGrid**：`commerce/148_TikTok.png`——颜色/尺码矩阵选择（带库存禁用态）。样张里的抽屉骨架已由 `#263 ActionSheet` 消费，但矩阵内容体本身可独立复用 → `#266`。
 
 ## 已消费批次 v6.1.0（#263 / #264 / #265，v3.15.0，2026-11-30）
 
@@ -88,3 +88,13 @@
 - **Gallery**：section-263/264/265（h2 254/255/256，按 −9 偏移规则）+ 三条 vanilla script 标签 + 演示接线（ActionSheet 走"按钮唤起"避免 fixed 遮罩盖住整页）+ 全站 `?v=3.15.0`。
 - **测试**：`tests/new-components69.{react,vue,vanilla}.test.mjs` 共 17 项（React SSR 6 / Vue SSR 4 / vanilla jsdom 7），含 XSS 转义、disabled 惰性、Escape 关闭、窗口居中、thumb 定位与向后兼容。
 - **规模**：组件 263→266、源文件 789→798、回归 965→982。
+
+## 已消费批次 v6.2.0（#266 / #267 / #268，v3.16.0，2026-11-30）
+
+- **实现**：三端各 3 文件（`react/SkuOptionGrid.tsx` `react/PermissionPrimerSheet.tsx` `react/CameraCaptureSheet.tsx`、`vue/*.vue`、`vanilla/*.js`），共 9 个新文件。P2 三族（原"暂不立项"）全部转正，v6 候选池清零。
+- **账本**：`llms.txt` #266/#267/#268（269 条目 0..268，`check_llms_ledger` OK）；taxonomy commerce 5→6、overlays 19→20、media 11→12。
+- **检索**：`gen_registry_aliases.py` 新增 sku / permission primer / camera 三组别名（含 CJK：规格选择 / 权限申请 / 拍照·扫描·取景）；fixtures 85→92 全过。
+- **Gallery**：section-266/267/268（h2 257/258/259，按 −9 偏移规则）+ 三条 vanilla script 标签 + 演示接线（两个浮层走"按钮唤起"，SkuOptionGrid 常驻并预选 color/size 演示 CTA 门控）+ 全站 `?v=3.16.0`。
+- **测试**：`tests/new-components70.{react,vue,vanilla}.test.mjs` 共 18 项（React SSR 6 / Vue SSR 6 / vanilla jsdom 6），覆盖 CTA 门控、售罄禁用、数量 clamp、Escape 关闭、checkbox 记忆、双击区唯一 capture、closed 渲染空。
+- **修过的坑**：① vanilla `Number(getAttribute('min-quantity'))` 在属性缺失时得 0，需区分 `null` 与 `0`（否则默认 min 变 0、add 数量为 0）；② Vue `<script setup>` 的 `defineProps` 默认值被提升到 setup 之外，不能引用模块级 `DEFAULT_MODES` 常量，改写内联字面量；③ SSR 模板表达式原样编译，`$event.target as HTMLInputElement` 会在 server-render 时变成非法 JS，改由脚本方法收口；④ vanilla `uiIcon` 选项键是 `className` 而非 `class`。
+- **规模**：组件 266→269、源文件 798→807、回归 982→1000。

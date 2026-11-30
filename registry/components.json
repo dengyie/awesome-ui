@@ -1,8 +1,8 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "updated": "2026-11-30",
   "$comment": "awesome-ui component registry — one entry per ledger component (llms.txt 0..N). category is a single taxonomy id; tags are multi-value facet ids. Validated by tools/check_registry.py. Keep in sync with llms.txt on every new component batch.",
-  "count": 266,
+  "count": 269,
   "components": [
     {
       "n": 0,
@@ -8351,6 +8351,150 @@
         ],
         "events": [
           "change"
+        ]
+      }
+    },
+    {
+      "n": 266,
+      "name": "SkuOptionGrid",
+      "category": "commerce",
+      "tags": [
+        "picker",
+        "form-validation"
+      ],
+      "desc": "stacked SKU option selector — per-group header with \"Color:\" plus the chosen value or a Please select placeholder, swatch dots / pill chips / image-tile layouts, sold-out options disabled with a Sold out caption, quantity stepper clamped to min/max and a full-width CTA gated until every required group is chosen (fires select {key,value,values} / quantity-change {quantity} / add {values,quantity}).",
+      "aliases": [
+        "sku option grid",
+        "variants",
+        "product options",
+        "规格",
+        "规格选择",
+        "商品选项",
+        "颜色尺码"
+      ],
+      "api": {
+        "props": [
+          "className",
+          "ctaLabel",
+          "disabled",
+          "groups",
+          "maxQuantity",
+          "minQuantity",
+          "onAdd",
+          "onQuantityChange",
+          "onSelect",
+          "price",
+          "quantity",
+          "showQuantity",
+          "value"
+        ],
+        "events": [
+          "add",
+          "quantity-change",
+          "select"
+        ]
+      }
+    },
+    {
+      "n": 267,
+      "name": "PermissionPrimerSheet",
+      "category": "overlays",
+      "tags": [
+        "modal",
+        "security",
+        "backdrop"
+      ],
+      "desc": "pre-permission primer sheet — bottom-docked or centered dialog with a hero icon disc, benefit bullet list, primary filled Allow capsule above an outlined Not now, optional \"Don't ask again\" checkbox and settings footnote, with backdrop/Escape dismissal (fires allow {dontAskAgain} / dismiss {dontAskAgain} / dont-ask-again-change {checked}).",
+      "aliases": [
+        "permission primer sheet",
+        "permission prompt",
+        "pre-permission",
+        "opt-in",
+        "permission primer",
+        "权限申请",
+        "权限提示",
+        "授权弹窗",
+        "推送授权",
+        "rbac",
+        "权限"
+      ],
+      "api": {
+        "props": [
+          "allowLabel",
+          "benefits",
+          "className",
+          "description",
+          "dismissLabel",
+          "dontAskAgain",
+          "footnote",
+          "hero",
+          "icon",
+          "onAllow",
+          "onDismiss",
+          "onDontAskAgainChange",
+          "open",
+          "permission",
+          "showDontAskAgain",
+          "title",
+          "tone",
+          "variant"
+        ],
+        "events": [
+          "allow",
+          "dismiss",
+          "dont-ask-again-change"
+        ]
+      }
+    },
+    {
+      "n": 268,
+      "name": "CameraCaptureSheet",
+      "category": "media",
+      "tags": [
+        "video",
+        "image",
+        "modal",
+        "backdrop"
+      ],
+      "desc": "full-bleed dark capture overlay — top control row (close / flash cycling off-on-auto / filters / auto toggle), viewfinder with document edge brackets and an alignment hint, mode chips (Scan/Photo/Video) and a concentric double-ring shutter flanked by the gallery thumb; presentational only and never calls getUserMedia (fires close / flash-toggle {flash} / filter / auto-toggle {autoDetect} / mode-change {mode} / capture / gallery).",
+      "aliases": [
+        "camera capture sheet",
+        "capture photo",
+        "document scan",
+        "scanner",
+        "相机",
+        "拍照",
+        "扫描",
+        "取景"
+      ],
+      "api": {
+        "props": [
+          "autoDetect",
+          "children",
+          "className",
+          "flash",
+          "galleryImage",
+          "hint",
+          "mode",
+          "modes",
+          "onAutoToggle",
+          "onCapture",
+          "onClose",
+          "onFilter",
+          "onFlashToggle",
+          "onGallery",
+          "onModeChange",
+          "open",
+          "title"
+        ],
+        "events": [
+          "auto-toggle",
+          "capture",
+          "close",
+          "filter",
+          "flash-toggle",
+          "gallery",
+          "mode-change"
         ]
       }
     }
