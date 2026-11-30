@@ -1,6 +1,6 @@
 # awesome-ui: full component sources
 
-> Single-file bundle of all 789 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
+> Single-file bundle of all 798 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
 
 ## react\AIInlineMenu.tsx
 
@@ -562,6 +562,193 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
 };
 
 export default AccountSwitcher;
+```
+
+## react\ActionSheet.tsx
+
+```tsx
+import React, { useEffect } from "react";
+import { UiIcon, type UiIconName } from "./UiIcon";
+
+export interface ActionSheetAction {
+  id: string;
+  label: string;
+  /** Optional UiIcon name rendered on the trailing edge. */
+  icon?: UiIconName;
+  /** Secondary caption under the label. */
+  hint?: string;
+  /** `danger` renders the destructive coral/red treatment. */
+  tone?: "default" | "danger";
+  disabled?: boolean;
+}
+
+export interface ActionSheetFooterAction {
+  id: string;
+  label: string;
+  icon?: UiIconName;
+  variant?: "primary" | "secondary";
+}
+
+export interface ActionSheetProps {
+  open: boolean;
+  /** Small gray metadata line above the actions, e.g. "5 October 2026, 9:09 AM". */
+  meta?: string;
+  title?: string;
+  description?: string;
+  actions?: ActionSheetAction[];
+  /** Dual capsule actions docked at the bottom of the sheet. */
+  footer?: ActionSheetFooterAction[];
+  cancelText?: string;
+  onAction?: (id: string) => void;
+  onCancel?: () => void;
+  className?: string;
+}
+
+export const ActionSheet: React.FC<ActionSheetProps> = ({
+  open,
+  meta,
+  title,
+  description,
+  actions = [],
+  footer = [],
+  cancelText = "Cancel",
+  onAction,
+  onCancel,
+  className = "",
+}) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCancel?.();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onCancel]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      data-action-sheet
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-sm ${className}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || "Actions"}
+      onClick={() => onCancel?.()}
+    >
+      <div
+        className="w-full max-w-md rounded-t-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <span
+          data-sheet-handle
+          aria-hidden="true"
+          className="mx-auto mt-2 block h-1 w-9 rounded-full bg-zinc-300 dark:bg-zinc-600"
+        />
+
+        {(meta || title || description) && (
+          <div className="border-b border-zinc-100 px-4 pb-3 pt-2 dark:border-zinc-800">
+            {meta && (
+              <p data-sheet-meta className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                {meta}
+              </p>
+            )}
+            {title && (
+              <h2 className="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</h2>
+            )}
+            {description && (
+              <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">{description}</p>
+            )}
+          </div>
+        )}
+
+        {actions.length > 0 && (
+          <div data-sheet-actions>
+            {actions.map((action, index) => {
+              const danger = action.tone === "danger";
+              return (
+                <button
+                  key={action.id}
+                  type="button"
+                  data-action-sheet-action={action.id}
+                  data-sheet-tone={danger ? "danger" : "default"}
+                  disabled={action.disabled}
+                  onClick={() => !action.disabled && onAction?.(action.id)}
+                  className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[13px] transition-colors first:pt-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+                    index > 0 ? "border-t border-zinc-100 dark:border-zinc-800" : ""
+                  } ${
+                    danger
+                      ? "text-rose-500 hover:bg-rose-50/70 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                      : "text-zinc-800 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800/60"
+                  } ${action.disabled ? "cursor-not-allowed opacity-40" : ""}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium">{action.label}</span>
+                    {action.hint && (
+                      <span className="mt-0.5 block text-[11px] font-normal text-zinc-400 dark:text-zinc-500">
+                        {action.hint}
+                      </span>
+                    )}
+                  </span>
+                  {action.icon && (
+                    <UiIcon
+                      name={action.icon}
+                      size={17}
+                      className={danger ? "text-rose-500 dark:text-rose-400" : "text-zinc-400 dark:text-zinc-500"}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {footer.length > 0 && (
+          <div
+            data-sheet-footer
+            className="flex items-center gap-2 border-t border-zinc-100 px-4 py-3 dark:border-zinc-800"
+          >
+            {footer.map((item) => {
+              const primary = item.variant === "primary";
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-action-sheet-footer-action={item.id}
+                  onClick={() => onAction?.(item.id)}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 ${
+                    primary
+                      ? "bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:ring-indigo-500"
+                      : "border border-zinc-200 text-zinc-700 hover:bg-zinc-50 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  }`}
+                >
+                  {item.icon && <UiIcon name={item.icon} size={14} />}
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="border-t border-zinc-100 p-2 dark:border-zinc-800">
+          <button
+            type="button"
+            data-action-sheet-cancel
+            onClick={() => onCancel?.()}
+            className="w-full rounded-xl px-4 py-2.5 text-[13px] font-semibold text-zinc-500 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800/60"
+          >
+            {cancelText}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ActionSheet;
 ```
 
 ## react\ActivityFeed.tsx
@@ -25817,6 +26004,159 @@ export const SegmentBreakdownBars: React.FC<SegmentBreakdownBarsProps> = ({
 export default SegmentBreakdownBars;
 ```
 
+## react\SegmentedControl.tsx
+
+```tsx
+import React from "react";
+import { UiIcon, type UiIconName } from "./UiIcon";
+
+export interface SegmentOption {
+  value: string;
+  label: string;
+  /** Optional UiIcon name rendered before the label. */
+  icon?: UiIconName;
+  /** Optional count chip rendered after the label. */
+  badge?: string | number;
+}
+
+export interface SegmentedControlProps {
+  options: SegmentOption[];
+  value?: string;
+  onChange?: (value: string) => void;
+  /** `pill` (default) docks a sliding thumb into a grey track; `underline` uses a bottom border indicator. */
+  variant?: "pill" | "underline";
+  size?: "sm" | "md";
+  disabled?: boolean;
+  fullWidth?: boolean;
+  ariaLabel?: string;
+  className?: string;
+}
+
+export const SegmentedControl: React.FC<SegmentedControlProps> = ({
+  options,
+  value,
+  onChange,
+  variant = "pill",
+  size = "md",
+  disabled = false,
+  fullWidth = false,
+  ariaLabel = "Options",
+  className = "",
+}) => {
+  const current = value ?? options[0]?.value ?? "";
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === current)
+  );
+  const segmentCount = options.length;
+  const pad = size === "sm" ? "px-2.5" : "px-3.5";
+  const height = size === "sm" ? "h-7" : "h-8";
+
+  if (variant === "underline") {
+    return (
+      <div
+        data-segmented-control={variant}
+        role="radiogroup"
+        aria-label={ariaLabel}
+        className={`inline-flex items-stretch border-b border-zinc-200 dark:border-zinc-700 ${className}`}
+      >
+        {options.map((option) => {
+          const active = option.value === current;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={active ? "true" : "false"}
+              data-segment={option.value}
+              data-segment-active={active ? "true" : "false"}
+              disabled={disabled}
+              onClick={() => !disabled && onChange?.(option.value)}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+                active
+                  ? "border-indigo-600 text-zinc-900 dark:border-indigo-400 dark:text-zinc-100"
+                  : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+              } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
+            >
+              {option.icon && <UiIcon name={option.icon} size={14} />}
+              {option.label}
+              {option.badge !== undefined && (
+                <span
+                  className={`rounded-full px-1.5 py-px font-mono text-[10px] ${
+                    active
+                      ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                      : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+                  }`}
+                >
+                  {option.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-segmented-control={variant}
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={`relative inline-flex rounded-full bg-zinc-100 p-0.5 dark:bg-zinc-800 ${fullWidth ? "flex w-full" : ""} ${className}`}
+    >
+      {segmentCount > 0 && (
+        <span
+          data-segment-thumb
+          aria-hidden="true"
+          className="absolute inset-y-0.5 rounded-full bg-white shadow-sm transition-[left,width] duration-200 dark:bg-zinc-950"
+          style={{
+            left: `calc(${(activeIndex / segmentCount) * 100}% + 2px)`,
+            width: `calc(${100 / segmentCount}% - 4px)`,
+          }}
+        />
+      )}
+      {options.map((option) => {
+        const active = option.value === current;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={active ? "true" : "false"}
+            data-segment={option.value}
+            data-segment-active={active ? "true" : "false"}
+            disabled={disabled}
+            onClick={() => !disabled && onChange?.(option.value)}
+            className={`relative z-[1] flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+              active
+                ? "text-zinc-900 dark:text-zinc-100"
+                : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+            } ${height} ${pad} ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
+          >
+            {option.icon && <UiIcon name={option.icon} size={14} />}
+            {option.label}
+            {option.badge !== undefined && (
+              <span
+                className={`rounded-full px-1.5 py-px font-mono text-[10px] ${
+                  active
+                    ? "bg-zinc-100 dark:bg-zinc-800"
+                    : "bg-white/70 dark:bg-zinc-700/50 text-zinc-500"
+                }`}
+              >
+                {option.badge}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+export default SegmentedControl;
+```
+
 ## react\ServiceStatusList.tsx
 
 ```tsx
@@ -33831,6 +34171,177 @@ export default function WeekCalendarGrid({
 }
 ```
 
+## react\WheelPicker.tsx
+
+```tsx
+import React from "react";
+
+export interface WheelOption {
+  value: string;
+  label: string;
+}
+
+export interface WheelColumn {
+  key: string;
+  label?: string;
+  options: WheelOption[];
+}
+
+export interface WheelPickerProps {
+  columns?: WheelColumn[];
+  /** Current value per column key; falls back to the first option of each column. */
+  value?: Record<string, string>;
+  title?: string;
+  cancelText?: string;
+  doneText?: string;
+  onColumnChange?: (key: string, value: string, values: Record<string, string>) => void;
+  onDone?: (values: Record<string, string>) => void;
+  onCancel?: () => void;
+  className?: string;
+}
+
+/** Rows rendered either side of the selected one; the selection is always centred. */
+const WINDOW = 2;
+const ROW = 32;
+
+const resolveValues = (columns: WheelColumn[], value?: Record<string, string>) => {
+  const next: Record<string, string> = {};
+  columns.forEach((column) => {
+    const current = value?.[column.key];
+    const known = column.options.some((option) => option.value === current);
+    next[column.key] = known ? String(current) : column.options[0]?.value ?? "";
+  });
+  return next;
+};
+
+export const WheelPicker: React.FC<WheelPickerProps> = ({
+  columns = [],
+  value,
+  title,
+  cancelText = "Cancel",
+  doneText = "Done",
+  onColumnChange,
+  onDone,
+  onCancel,
+  className = "",
+}) => {
+  const values = resolveValues(columns, value);
+
+  return (
+    <div
+      data-wheel-picker
+      role="group"
+      aria-label={title || "Picker"}
+      className={`w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 ${className}`}
+    >
+      <div className="flex items-center justify-between border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+        <button
+          type="button"
+          data-wheel-cancel
+          onClick={() => onCancel?.()}
+          className="rounded-lg px-2 py-1 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800/60"
+        >
+          {cancelText}
+        </button>
+        {title && (
+          <span data-wheel-title className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+            {title}
+          </span>
+        )}
+        <button
+          type="button"
+          data-wheel-done
+          onClick={() => onDone?.(values)}
+          className="rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+        >
+          {doneText}
+        </button>
+      </div>
+
+      <div className="relative flex items-start justify-center gap-1 px-3 py-2">
+        <span
+          data-wheel-band
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 top-1/2 h-8 -translate-y-1/2 rounded-md border-y border-zinc-200 bg-zinc-50/80 dark:border-zinc-700 dark:bg-zinc-800/60"
+        />
+        {columns.map((column) => {
+          const selectedIndex = Math.max(
+            0,
+            column.options.findIndex((option) => option.value === values[column.key])
+          );
+          const start = Math.max(0, selectedIndex - WINDOW);
+          const end = Math.min(column.options.length, selectedIndex + WINDOW + 1);
+          const visible = column.options.slice(start, end);
+
+          return (
+            <div
+              key={column.key}
+              data-wheel-column={column.key}
+              role="listbox"
+              aria-label={column.label || column.key}
+              className="relative z-[1] flex w-20 shrink-0 flex-col justify-center"
+              style={{ height: `${(WINDOW * 2 + 1) * ROW}px` }}
+            >
+              {visible.map((option, offset) => {
+                const index = start + offset;
+                const distance = Math.abs(index - selectedIndex);
+                const active = distance === 0;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={active ? "true" : "false"}
+                    data-wheel-option={option.value}
+                    data-wheel-selected={active ? "true" : "false"}
+                    onClick={() => {
+                      if (active) return;
+                      const next = { ...values, [column.key]: option.value };
+                      onColumnChange?.(column.key, option.value, next);
+                    }}
+                    style={{
+                      height: `${ROW}px`,
+                      opacity: active ? 1 : distance === 1 ? 0.55 : 0.3,
+                    }}
+                    className={`w-full truncate rounded-md px-1 text-center text-[13px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+                      active
+                        ? "font-semibold text-zinc-900 dark:text-zinc-100"
+                        : "font-normal text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+
+      {columns.some((column) => column.label) && (
+        <div className="flex justify-center gap-1 px-3 pb-3">
+          {columns.map((column) => (
+            <span
+              key={column.key}
+              data-wheel-column-label={column.key}
+              className="w-20 shrink-0 truncate text-center text-[10px] font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500"
+            >
+              {column.label || ""}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <span data-wheel-value aria-hidden="true" className="sr-only">
+        {columns.map((column) => `${column.key}:${values[column.key]}`).join(" ")}
+      </span>
+    </div>
+  );
+};
+
+export default WheelPicker;
+```
+
 ## react\WizardSteps.tsx
 
 ```tsx
@@ -35301,6 +35812,185 @@ watch(open, (isOpen) => {
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onPointerDown);
   document.removeEventListener('keydown', onKeyDown);
+});
+</script>
+```
+
+## vue\ActionSheet.vue
+
+```vue
+<template>
+  <div
+    v-if="open"
+    data-action-sheet
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-sm"
+    :class="className"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="title || 'Actions'"
+    @click="handleCancel"
+  >
+    <div
+      class="w-full max-w-md rounded-t-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+      @click.stop
+    >
+      <span
+        data-sheet-handle
+        aria-hidden="true"
+        class="mx-auto mt-2 block h-1 w-9 rounded-full bg-zinc-300 dark:bg-zinc-600"
+      />
+
+      <div
+        v-if="meta || title || description"
+        class="border-b border-zinc-100 px-4 pb-3 pt-2 dark:border-zinc-800"
+      >
+        <p v-if="meta" data-sheet-meta class="text-[11px] text-zinc-400 dark:text-zinc-500">{{ meta }}</p>
+        <h2 v-if="title" class="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ title }}</h2>
+        <p v-if="description" class="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+          {{ description }}
+        </p>
+      </div>
+
+      <div v-if="actions.length" data-sheet-actions>
+        <button
+          v-for="(action, index) in actions"
+          :key="action.id"
+          type="button"
+          :data-action-sheet-action="action.id"
+          :data-sheet-tone="action.tone === 'danger' ? 'danger' : 'default'"
+          :disabled="action.disabled"
+          class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+          :class="[
+            index > 0 ? 'border-t border-zinc-100 dark:border-zinc-800' : '',
+            action.tone === 'danger'
+              ? 'text-rose-500 hover:bg-rose-50/70 dark:text-rose-400 dark:hover:bg-rose-950/30'
+              : 'text-zinc-800 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800/60',
+            action.disabled ? 'cursor-not-allowed opacity-40' : '',
+          ]"
+          @click="!action.disabled && handleAction(action.id)"
+        >
+          <span class="min-w-0">
+            <span class="block font-medium">{{ action.label }}</span>
+            <span
+              v-if="action.hint"
+              class="mt-0.5 block text-[11px] font-normal text-zinc-400 dark:text-zinc-500"
+            >
+              {{ action.hint }}
+            </span>
+          </span>
+          <UiIcon
+            v-if="action.icon"
+            :name="action.icon"
+            :size="17"
+            :class="action.tone === 'danger' ? 'text-rose-500 dark:text-rose-400' : 'text-zinc-400 dark:text-zinc-500'"
+          />
+        </button>
+      </div>
+
+      <div
+        v-if="footer.length"
+        data-sheet-footer
+        class="flex items-center gap-2 border-t border-zinc-100 px-4 py-3 dark:border-zinc-800"
+      >
+        <button
+          v-for="item in footer"
+          :key="item.id"
+          type="button"
+          :data-action-sheet-footer-action="item.id"
+          class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
+          :class="
+            item.variant === 'primary'
+              ? 'bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:ring-indigo-500'
+              : 'border border-zinc-200 text-zinc-700 hover:bg-zinc-50 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800'
+          "
+          @click="handleAction(item.id)"
+        >
+          <UiIcon v-if="item.icon" :name="item.icon" :size="14" />
+          {{ item.label }}
+        </button>
+      </div>
+
+      <div class="border-t border-zinc-100 p-2 dark:border-zinc-800">
+        <button
+          type="button"
+          data-action-sheet-cancel
+          class="w-full rounded-xl px-4 py-2.5 text-[13px] font-semibold text-zinc-500 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800/60"
+          @click="handleCancel"
+        >
+          {{ cancelText }}
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, watch } from 'vue';
+import UiIcon from './UiIcon.vue';
+
+interface SheetAction {
+  id: string;
+  label: string;
+  icon?: string;
+  hint?: string;
+  tone?: 'default' | 'danger';
+  disabled?: boolean;
+}
+
+interface FooterAction {
+  id: string;
+  label: string;
+  icon?: string;
+  variant?: 'primary' | 'secondary';
+}
+
+const props = withDefaults(
+  defineProps<{
+    open?: boolean;
+    meta?: string;
+    title?: string;
+    description?: string;
+    actions?: SheetAction[];
+    footer?: FooterAction[];
+    cancelText?: string;
+    className?: string;
+  }>(),
+  {
+    open: false,
+    meta: '',
+    title: '',
+    description: '',
+    actions: () => [],
+    footer: () => [],
+    cancelText: 'Cancel',
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'action', id: string): void;
+  (e: 'cancel'): void;
+}>();
+
+const handleAction = (id: string) => emit('action', id);
+const handleCancel = () => emit('cancel');
+
+const onKey = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    emit('cancel');
+  }
+};
+
+const bindKey = (open: boolean) => {
+  if (typeof document === 'undefined') return;
+  document.removeEventListener('keydown', onKey);
+  if (open) document.addEventListener('keydown', onKey);
+};
+
+watch(() => props.open, bindKey, { immediate: true });
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined') document.removeEventListener('keydown', onKey);
 });
 </script>
 ```
@@ -56966,6 +57656,151 @@ const shareOf = (item: SegmentBreakdownItem) => Math.max(0, item.value);
 </script>
 ```
 
+## vue\SegmentedControl.vue
+
+```vue
+<template>
+  <div
+    v-if="variant === 'underline'"
+    :data-segmented-control="variant"
+    role="radiogroup"
+    :aria-label="ariaLabel"
+    class="inline-flex items-stretch border-b border-zinc-200 dark:border-zinc-700"
+    :class="className"
+  >
+    <button
+      v-for="option in options"
+      :key="option.value"
+      type="button"
+      role="radio"
+      :aria-checked="option.value === current ? 'true' : 'false'"
+      :data-segment="option.value"
+      :data-segment-active="option.value === current ? 'true' : 'false'"
+      :disabled="disabled"
+      class="inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+      :class="[
+        option.value === current
+          ? 'border-indigo-600 text-zinc-900 dark:border-indigo-400 dark:text-zinc-100'
+          : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+        disabled ? 'cursor-not-allowed opacity-50' : '',
+      ]"
+      @click="!disabled && handleChange(option.value)"
+    >
+      <UiIcon v-if="option.icon" :name="option.icon" :size="14" />
+      {{ option.label }}
+      <span
+        v-if="option.badge !== undefined"
+        class="rounded-full px-1.5 py-px font-mono text-[10px]"
+        :class="
+          option.value === current
+            ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+            : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+        "
+      >
+        {{ option.badge }}
+      </span>
+    </button>
+  </div>
+
+  <div
+    v-else
+    :data-segmented-control="variant"
+    role="radiogroup"
+    :aria-label="ariaLabel"
+    class="relative inline-flex rounded-full bg-zinc-100 p-0.5 dark:bg-zinc-800"
+    :class="[fullWidth ? 'flex w-full' : '', className]"
+  >
+    <span
+      v-if="options.length"
+      data-segment-thumb
+      aria-hidden="true"
+      class="absolute inset-y-0.5 rounded-full bg-white shadow-sm transition-[left,width] duration-200 dark:bg-zinc-950"
+      :style="{
+        left: `calc(${(activeIndex / options.length) * 100}% + 2px)`,
+        width: `calc(${100 / options.length}% - 4px)`,
+      }"
+    />
+    <button
+      v-for="option in options"
+      :key="option.value"
+      type="button"
+      role="radio"
+      :aria-checked="option.value === current ? 'true' : 'false'"
+      :data-segment="option.value"
+      :data-segment-active="option.value === current ? 'true' : 'false'"
+      :disabled="disabled"
+      class="relative z-[1] flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+      :class="[
+        option.value === current
+          ? 'text-zinc-900 dark:text-zinc-100'
+          : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+        size === 'sm' ? 'h-7 px-2.5' : 'h-8 px-3.5',
+        disabled ? 'cursor-not-allowed opacity-50' : '',
+      ]"
+      @click="!disabled && handleChange(option.value)"
+    >
+      <UiIcon v-if="option.icon" :name="option.icon" :size="14" />
+      {{ option.label }}
+      <span
+        v-if="option.badge !== undefined"
+        class="rounded-full px-1.5 py-px font-mono text-[10px]"
+        :class="
+          option.value === current ? 'bg-zinc-100 dark:bg-zinc-800' : 'bg-white/70 dark:bg-zinc-700/50 text-zinc-500'
+        "
+      >
+        {{ option.badge }}
+      </span>
+    </button>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import UiIcon from './UiIcon.vue';
+
+interface SegmentOption {
+  value: string;
+  label: string;
+  icon?: string;
+  badge?: string | number;
+}
+
+const props = withDefaults(
+  defineProps<{
+    options?: SegmentOption[];
+    value?: string;
+    variant?: 'pill' | 'underline';
+    size?: 'sm' | 'md';
+    disabled?: boolean;
+    fullWidth?: boolean;
+    ariaLabel?: string;
+    className?: string;
+  }>(),
+  {
+    options: () => [],
+    value: '',
+    variant: 'pill',
+    size: 'md',
+    disabled: false,
+    fullWidth: false,
+    ariaLabel: 'Options',
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'change', value: string): void;
+}>();
+
+const current = computed(() => props.value || props.options[0]?.value || '');
+const activeIndex = computed(() =>
+  Math.max(0, props.options.findIndex((option) => option.value === current.value))
+);
+
+const handleChange = (value: string) => emit('change', value);
+</script>
+```
+
 ## vue\ServiceStatusList.vue
 
 ```vue
@@ -63773,6 +64608,163 @@ const nowTop = computed(() => ({ top: (props.nowHour - props.startHour) * HOUR_H
 </template>
 ```
 
+## vue\WheelPicker.vue
+
+```vue
+<template>
+  <div
+    data-wheel-picker
+    role="group"
+    :aria-label="title || 'Picker'"
+    class="w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900"
+    :class="className"
+  >
+    <div class="flex items-center justify-between border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+      <button
+        type="button"
+        data-wheel-cancel
+        class="rounded-lg px-2 py-1 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800/60"
+        @click="emit('cancel')"
+      >
+        {{ cancelText }}
+      </button>
+      <span v-if="title" data-wheel-title class="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+        {{ title }}
+      </span>
+      <button
+        type="button"
+        data-wheel-done
+        class="rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+        @click="emit('done', values)"
+      >
+        {{ doneText }}
+      </button>
+    </div>
+
+    <div class="relative flex items-start justify-center gap-1 px-3 py-2">
+      <span
+        data-wheel-band
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-3 top-1/2 h-8 -translate-y-1/2 rounded-md border-y border-zinc-200 bg-zinc-50/80 dark:border-zinc-700 dark:bg-zinc-800/60"
+      />
+      <div
+        v-for="column in columns"
+        :key="column.key"
+        :data-wheel-column="column.key"
+        role="listbox"
+        :aria-label="column.label || column.key"
+        class="relative z-[1] flex w-20 shrink-0 flex-col justify-center"
+        :style="{ height: `${(WINDOW * 2 + 1) * ROW}px` }"
+      >
+        <button
+          v-for="entry in windowOf(column)"
+          :key="entry.option.value"
+          type="button"
+          role="option"
+          :aria-selected="entry.active ? 'true' : 'false'"
+          :data-wheel-option="entry.option.value"
+          :data-wheel-selected="entry.active ? 'true' : 'false'"
+          :style="{ height: `${ROW}px`, opacity: entry.active ? 1 : entry.distance === 1 ? 0.55 : 0.3 }"
+          class="w-full truncate rounded-md px-1 text-center text-[13px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+          :class="
+            entry.active
+              ? 'font-semibold text-zinc-900 dark:text-zinc-100'
+              : 'font-normal text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+          "
+          @click="!entry.active && selectOption(column.key, entry.option.value)"
+        >
+          {{ entry.option.label }}
+        </button>
+      </div>
+    </div>
+
+    <div v-if="columns.some((column) => column.label)" class="flex justify-center gap-1 px-3 pb-3">
+      <span
+        v-for="column in columns"
+        :key="column.key"
+        :data-wheel-column-label="column.key"
+        class="w-20 shrink-0 truncate text-center text-[10px] font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500"
+      >
+        {{ column.label || '' }}
+      </span>
+    </div>
+
+    <span data-wheel-value aria-hidden="true" class="sr-only">
+      {{ columns.map((column) => `${column.key}:${values[column.key]}`).join(' ') }}
+    </span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+
+interface WheelOption {
+  value: string;
+  label: string;
+}
+
+interface WheelColumn {
+  key: string;
+  label?: string;
+  options: WheelOption[];
+}
+
+const WINDOW = 2;
+const ROW = 32;
+
+const props = withDefaults(
+  defineProps<{
+    columns?: WheelColumn[];
+    value?: Record<string, string>;
+    title?: string;
+    cancelText?: string;
+    doneText?: string;
+    className?: string;
+  }>(),
+  {
+    columns: () => [],
+    value: () => ({}),
+    title: '',
+    cancelText: 'Cancel',
+    doneText: 'Done',
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'column-change', key: string, value: string, values: Record<string, string>): void;
+  (e: 'done', values: Record<string, string>): void;
+  (e: 'cancel'): void;
+}>();
+
+const values = computed<Record<string, string>>(() => {
+  const next: Record<string, string> = {};
+  props.columns.forEach((column) => {
+    const current = props.value?.[column.key];
+    const known = column.options.some((option) => option.value === current);
+    next[column.key] = known ? String(current) : (column.options[0]?.value ?? '');
+  });
+  return next;
+});
+
+const windowOf = (column: WheelColumn) => {
+  const selected = values.value[column.key];
+  const selectedIndex = Math.max(0, column.options.findIndex((option) => option.value === selected));
+  const start = Math.max(0, selectedIndex - WINDOW);
+  const end = Math.min(column.options.length, selectedIndex + WINDOW + 1);
+  return column.options.slice(start, end).map((option, offset) => {
+    const distance = Math.abs(start + offset - selectedIndex);
+    return { option, distance, active: distance === 0 };
+  });
+};
+
+const selectOption = (key: string, value: string) => {
+  const next = { ...values.value, [key]: value };
+  emit('column-change', key, value, next);
+};
+</script>
+```
+
 ## vue\WizardSteps.vue
 
 ```vue
@@ -65150,6 +66142,212 @@ if (typeof customElements !== 'undefined' && !customElements.get('account-switch
   customElements.define('account-switcher', AccountSwitcherElement);
 }
 export default AccountSwitcherElement;
+```
+
+## vanilla\ActionSheet.js
+
+```js
+/**
+ * ActionSheet - Vanilla Web Component
+ * Usage: <action-sheet open title="Snap actions" meta="5 October 2026"></action-sheet>
+ * Attributes: open, meta, title, description, actions (JSON array), footer (JSON array), cancel-text
+ * Events: action (detail: { id }), cancel
+ */
+import uiIcon from './UiIcon.js';
+
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseList = (raw) => {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+export class ActionSheetElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['open', 'meta', 'title', 'description', 'actions', 'footer', 'cancel-text'];
+  }
+
+  constructor() {
+    super();
+    this._onKeyDown = this._onKeyDown.bind(this);
+  }
+
+  get isOpen() {
+    return this.hasAttribute('open');
+  }
+
+  set isOpen(value) {
+    if (value) this.setAttribute('open', '');
+    else this.removeAttribute('open');
+  }
+
+  get actions() {
+    return parseList(this.getAttribute('actions'));
+  }
+
+  set actions(list) {
+    this.setAttribute('actions', JSON.stringify(list || []));
+  }
+
+  get footer() {
+    return parseList(this.getAttribute('footer'));
+  }
+
+  set footer(list) {
+    this.setAttribute('footer', JSON.stringify(list || []));
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener('keydown', this._onKeyDown);
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _onKeyDown(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.dispatchEvent(new CustomEvent('cancel'));
+    }
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  render() {
+    this._applyHostClass('block');
+
+    if (!this.isOpen) {
+      this.innerHTML = '';
+      document.removeEventListener('keydown', this._onKeyDown);
+      return;
+    }
+
+    const meta = this.getAttribute('meta') || '';
+    const title = this.getAttribute('title') || '';
+    const description = this.getAttribute('description') || '';
+    const cancelText = this.getAttribute('cancel-text') || 'Cancel';
+    const actions = this.actions;
+    const footer = this.footer;
+
+    document.removeEventListener('keydown', this._onKeyDown);
+    document.addEventListener('keydown', this._onKeyDown);
+
+    this.innerHTML = `
+      <div data-action-sheet class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="${escapeAttribute(title || 'Actions')}">
+        <div class="action-sheet-panel w-full max-w-md rounded-t-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
+          <span data-sheet-handle aria-hidden="true" class="mx-auto mt-2 block h-1 w-9 rounded-full bg-zinc-300 dark:bg-zinc-600"></span>
+
+          ${
+            meta || title || description
+              ? `<div class="border-b border-zinc-100 px-4 pb-3 pt-2 dark:border-zinc-800">
+            ${meta ? `<p data-sheet-meta class="text-[11px] text-zinc-400 dark:text-zinc-500">${escapeAttribute(meta)}</p>` : ''}
+            ${title ? `<h2 class="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">${escapeAttribute(title)}</h2>` : ''}
+            ${description ? `<p class="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">${escapeAttribute(description)}</p>` : ''}
+          </div>`
+              : ''
+          }
+
+          ${
+            actions.length
+              ? `<div data-sheet-actions>${actions
+                  .map((action, index) => {
+                    const danger = action.tone === 'danger';
+                    return `<button type="button" data-action-sheet-action="${escapeAttribute(action.id)}" data-sheet-tone="${danger ? 'danger' : 'default'}" ${action.disabled ? 'disabled' : ''}
+                      class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+                        index > 0 ? 'border-t border-zinc-100 dark:border-zinc-800' : ''
+                      } ${
+                        danger
+                          ? 'text-rose-500 hover:bg-rose-50/70 dark:text-rose-400 dark:hover:bg-rose-950/30'
+                          : 'text-zinc-800 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800/60'
+                      } ${action.disabled ? 'cursor-not-allowed opacity-40' : ''}">
+                      <span class="min-w-0">
+                        <span class="block font-medium">${escapeAttribute(action.label)}</span>
+                        ${action.hint ? `<span class="mt-0.5 block text-[11px] font-normal text-zinc-400 dark:text-zinc-500">${escapeAttribute(action.hint)}</span>` : ''}
+                      </span>
+                      ${action.icon ? `<span class="${danger ? 'text-rose-500 dark:text-rose-400' : 'text-zinc-400 dark:text-zinc-500'}">${uiIcon(action.icon, { size: 17 })}</span>` : ''}
+                    </button>`;
+                  })
+                  .join('')}</div>`
+              : ''
+          }
+
+          ${
+            footer.length
+              ? `<div data-sheet-footer class="flex items-center gap-2 border-t border-zinc-100 px-4 py-3 dark:border-zinc-800">${footer
+                  .map((item) => {
+                    const primary = item.variant === 'primary';
+                    return `<button type="button" data-action-sheet-footer-action="${escapeAttribute(item.id)}"
+                      class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 ${
+                        primary
+                          ? 'bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:ring-indigo-500'
+                          : 'border border-zinc-200 text-zinc-700 hover:bg-zinc-50 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800'
+                      }">${item.icon ? uiIcon(item.icon, { size: 14 }) : ''}${escapeAttribute(item.label)}</button>`;
+                  })
+                  .join('')}</div>`
+              : ''
+          }
+
+          <div class="border-t border-zinc-100 p-2 dark:border-zinc-800">
+            <button type="button" data-action-sheet-cancel class="w-full rounded-xl px-4 py-2.5 text-[13px] font-semibold text-zinc-500 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800/60">${escapeAttribute(cancelText)}</button>
+          </div>
+        </div>
+      </div>`;
+
+    const close = () => this.dispatchEvent(new CustomEvent('cancel'));
+
+    this.querySelector('[data-action-sheet]').addEventListener('click', (event) => {
+      if (event.target === event.currentTarget) close();
+    });
+
+    this.querySelectorAll('[data-action-sheet-action]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (button.hasAttribute('disabled')) return;
+        this.dispatchEvent(
+          new CustomEvent('action', { detail: { id: button.getAttribute('data-action-sheet-action') } })
+        );
+      });
+    });
+
+    this.querySelectorAll('[data-action-sheet-footer-action]').forEach((button) => {
+      button.addEventListener('click', () => {
+        this.dispatchEvent(
+          new CustomEvent('action', { detail: { id: button.getAttribute('data-action-sheet-footer-action') } })
+        );
+      });
+    });
+
+    this.querySelector('[data-action-sheet-cancel]').addEventListener('click', close);
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('action-sheet')) {
+  customElements.define('action-sheet', ActionSheetElement);
+}
+export default ActionSheetElement;
 ```
 
 ## vanilla\ActivityFeed.js
@@ -94797,6 +95995,168 @@ if (typeof customElements !== 'undefined' && !customElements.get('segment-breakd
 export default SegmentBreakdownBarsElement;
 ```
 
+## vanilla\SegmentedControl.js
+
+```js
+/**
+ * SegmentedControl - Vanilla Web Component
+ * Usage: <segmented-control options='[{"value":"week","label":"Week"}]' value="week"></segmented-control>
+ * Attributes: options (JSON array), value, variant (pill|underline), size (sm|md), disabled, full-width, aria-label
+ * Events: change (detail: { value })
+ */
+import uiIcon from './UiIcon.js';
+
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseOptions = (raw) => {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((option) => option && option.value !== undefined) : [];
+  } catch {
+    return [];
+  }
+};
+
+export class SegmentedControlElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['options', 'value', 'variant', 'size', 'disabled', 'full-width', 'aria-label'];
+  }
+
+  get options() {
+    return parseOptions(this.getAttribute('options'));
+  }
+
+  set options(list) {
+    this.setAttribute('options', JSON.stringify(list || []));
+  }
+
+  get value() {
+    const options = this.options;
+    const raw = this.getAttribute('value');
+    if (raw && options.some((option) => String(option.value) === raw)) return raw;
+    return options[0] ? String(options[0].value) : '';
+  }
+
+  set value(next) {
+    this.setAttribute('value', next);
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  _badgeHtml(option, active, variant) {
+    if (option.badge === undefined || option.badge === null) return '';
+    const tone =
+      variant === 'underline'
+        ? active
+          ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+          : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+        : active
+          ? 'bg-zinc-100 dark:bg-zinc-800'
+          : 'bg-white/70 dark:bg-zinc-700/50 text-zinc-500';
+    return `<span class="rounded-full px-1.5 py-px font-mono text-[10px] ${tone}">${escapeAttribute(option.badge)}</span>`;
+  }
+
+  _optionHtml(option, current, variant, size, disabled) {
+    const active = String(option.value) === current;
+    const icon = option.icon ? uiIcon(option.icon, { size: 14 }) : '';
+    const badge = this._badgeHtml(option, active, variant);
+    const label = escapeAttribute(option.label ?? option.value);
+
+    if (variant === 'underline') {
+      return `<button type="button" role="radio" aria-checked="${active ? 'true' : 'false'}"
+        data-segment="${escapeAttribute(option.value)}" data-segment-active="${active ? 'true' : 'false'}" ${disabled ? 'disabled' : ''}
+        class="inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+          active
+            ? 'border-indigo-600 text-zinc-900 dark:border-indigo-400 dark:text-zinc-100'
+            : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+        } ${disabled ? 'cursor-not-allowed opacity-50' : ''}">${icon}${label}${badge}</button>`;
+    }
+
+    return `<button type="button" role="radio" aria-checked="${active ? 'true' : 'false'}"
+      data-segment="${escapeAttribute(option.value)}" data-segment-active="${active ? 'true' : 'false'}" ${disabled ? 'disabled' : ''}
+      class="relative z-[1] flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+        active
+          ? 'text-zinc-900 dark:text-zinc-100'
+          : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+      } ${size === 'sm' ? 'h-7 px-2.5' : 'h-8 px-3.5'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}">${icon}${label}${badge}</button>`;
+  }
+
+  render() {
+    this._applyHostClass('block');
+
+    const options = this.options;
+    const current = this.value;
+    const variant = this.getAttribute('variant') === 'underline' ? 'underline' : 'pill';
+    const size = this.getAttribute('size') === 'sm' ? 'sm' : 'md';
+    const disabled = this.hasAttribute('disabled');
+    const fullWidth = this.hasAttribute('full-width');
+    const ariaLabel = this.getAttribute('aria-label') || 'Options';
+    const activeIndex = Math.max(
+      0,
+      options.findIndex((option) => String(option.value) === current)
+    );
+
+    const thumb =
+      variant === 'pill' && options.length
+        ? `<span data-segment-thumb aria-hidden="true"
+            class="absolute inset-y-0.5 rounded-full bg-white shadow-sm transition-[left,width] duration-200 dark:bg-zinc-950"
+            style="left:calc(${(activeIndex / options.length) * 100}% + 2px);width:calc(${
+              100 / options.length
+            }% - 4px)"></span>`
+        : '';
+
+    const trackClass =
+      variant === 'underline'
+        ? 'inline-flex items-stretch border-b border-zinc-200 dark:border-zinc-700'
+        : `relative inline-flex rounded-full bg-zinc-100 p-0.5 dark:bg-zinc-800${fullWidth ? ' flex w-full' : ''}`;
+
+    this.innerHTML = `<div data-segmented-control="${variant}" role="radiogroup" aria-label="${escapeAttribute(
+      ariaLabel
+    )}" class="${trackClass}">${thumb}${options
+      .map((option) => this._optionHtml(option, current, variant, size, disabled))
+      .join('')}</div>`;
+
+    this.querySelectorAll('[data-segment]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (disabled) return;
+        const next = button.getAttribute('data-segment');
+        if (next === this.value) return;
+        this.value = next;
+        this.dispatchEvent(new CustomEvent('change', { detail: { value: next } }));
+      });
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('segmented-control')) {
+  customElements.define('segmented-control', SegmentedControlElement);
+}
+export default SegmentedControlElement;
+```
+
 ## vanilla\ServiceStatusList.js
 
 ```js
@@ -104132,6 +105492,191 @@ if (typeof customElements !== 'undefined' && !customElements.get('week-calendar-
 }
 
 export default WeekCalendarGridElement;
+```
+
+## vanilla\WheelPicker.js
+
+```js
+/**
+ * WheelPicker - Vanilla Web Component
+ * Usage: <wheel-picker title="Departure" columns='[{"key":"day","options":[...]}]'></wheel-picker>
+ * Attributes: columns (JSON array), value (JSON map), title, cancel-text, done-text
+ * Events: column-change (detail: { key, value, values }), done (detail: { values }), cancel
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const WINDOW = 2;
+const ROW = 32;
+
+export class WheelPickerElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['columns', 'value', 'title', 'cancel-text', 'done-text'];
+  }
+
+  get columns() {
+    const list = parseJson(this.getAttribute('columns'), []);
+    return Array.isArray(list) ? list.filter((column) => column && column.key) : [];
+  }
+
+  set columns(list) {
+    this.setAttribute('columns', JSON.stringify(list || []));
+  }
+
+  get value() {
+    const map = parseJson(this.getAttribute('value'), {});
+    return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
+  }
+
+  set value(map) {
+    this.setAttribute('value', JSON.stringify(map || {}));
+  }
+
+  /** Resolved per-column values: explicit value, else the column's first option. */
+  get resolvedValues() {
+    const current = this.value;
+    const next = {};
+    this.columns.forEach((column) => {
+      const options = Array.isArray(column.options) ? column.options : [];
+      const candidate = current[column.key];
+      const known = options.some((option) => option.value === candidate);
+      next[column.key] = known ? String(candidate) : options[0] ? String(options[0].value) : '';
+    });
+    return next;
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  _columnHtml(column, selectedValue) {
+    const options = Array.isArray(column.options) ? column.options : [];
+    const selectedIndex = Math.max(
+      0,
+      options.findIndex((option) => String(option.value) === selectedValue)
+    );
+    const start = Math.max(0, selectedIndex - WINDOW);
+    const end = Math.min(options.length, selectedIndex + WINDOW + 1);
+
+    const rows = options
+      .slice(start, end)
+      .map((option, offset) => {
+        const distance = Math.abs(start + offset - selectedIndex);
+        const active = distance === 0;
+        const opacity = active ? 1 : distance === 1 ? 0.55 : 0.3;
+        return `<button type="button" role="option" aria-selected="${active ? 'true' : 'false'}"
+          data-wheel-option="${escapeAttribute(option.value)}" data-wheel-selected="${active ? 'true' : 'false'}"
+          style="height:${ROW}px;opacity:${opacity}"
+          class="w-full truncate rounded-md px-1 text-center text-[13px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+            active
+              ? 'font-semibold text-zinc-900 dark:text-zinc-100'
+              : 'font-normal text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+          }">${escapeAttribute(option.label ?? option.value)}</button>`;
+      })
+      .join('');
+
+    return `<div data-wheel-column="${escapeAttribute(column.key)}" role="listbox" aria-label="${escapeAttribute(column.label || column.key)}"
+      class="relative z-[1] flex w-20 shrink-0 flex-col justify-center" style="height:${(WINDOW * 2 + 1) * ROW}px">${rows}</div>`;
+  }
+
+  render() {
+    this._applyHostClass('block');
+
+    const columns = this.columns;
+    const values = this.resolvedValues;
+    const title = this.getAttribute('title') || '';
+    const cancelText = this.getAttribute('cancel-text') || 'Cancel';
+    const doneText = this.getAttribute('done-text') || 'Done';
+    const hasLabels = columns.some((column) => column.label);
+
+    this.innerHTML = `<div data-wheel-picker role="group" aria-label="${escapeAttribute(title || 'Picker')}"
+      class="w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+      <div class="flex items-center justify-between border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+        <button type="button" data-wheel-cancel class="rounded-lg px-2 py-1 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800/60">${escapeAttribute(cancelText)}</button>
+        ${title ? `<span data-wheel-title class="text-xs font-semibold text-zinc-700 dark:text-zinc-200">${escapeAttribute(title)}</span>` : ''}
+        <button type="button" data-wheel-done class="rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:bg-indigo-950/40">${escapeAttribute(doneText)}</button>
+      </div>
+
+      <div class="relative flex items-start justify-center gap-1 px-3 py-2">
+        <span data-wheel-band aria-hidden="true" class="pointer-events-none absolute inset-x-3 top-1/2 h-8 -translate-y-1/2 rounded-md border-y border-zinc-200 bg-zinc-50/80 dark:border-zinc-700 dark:bg-zinc-800/60"></span>
+        ${columns.map((column) => this._columnHtml(column, values[column.key])).join('')}
+      </div>
+
+      ${
+        hasLabels
+          ? `<div class="flex justify-center gap-1 px-3 pb-3">${columns
+              .map(
+                (column) =>
+                  `<span data-wheel-column-label="${escapeAttribute(column.key)}" class="w-20 shrink-0 truncate text-center text-[10px] font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">${escapeAttribute(column.label || '')}</span>`
+              )
+              .join('')}</div>`
+          : ''
+      }
+
+      <span data-wheel-value aria-hidden="true" class="sr-only">${escapeAttribute(
+        columns.map((column) => `${column.key}:${values[column.key]}`).join(' ')
+      )}</span>
+    </div>`;
+
+    this.querySelector('[data-wheel-cancel]').addEventListener('click', () => {
+      this.dispatchEvent(new CustomEvent('cancel'));
+    });
+
+    this.querySelector('[data-wheel-done]').addEventListener('click', () => {
+      this.dispatchEvent(new CustomEvent('done', { detail: { values: this.resolvedValues } }));
+    });
+
+    this.querySelectorAll('[data-wheel-column]').forEach((columnEl) => {
+      const key = columnEl.getAttribute('data-wheel-column');
+      columnEl.querySelectorAll('[data-wheel-option]').forEach((optionEl) => {
+        optionEl.addEventListener('click', () => {
+          if (optionEl.getAttribute('data-wheel-selected') === 'true') return;
+          const next = { ...this.resolvedValues, [key]: optionEl.getAttribute('data-wheel-option') };
+          this.value = next;
+          this.dispatchEvent(
+            new CustomEvent('column-change', {
+              detail: { key, value: next[key], values: next },
+            })
+          );
+        });
+      });
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('wheel-picker')) {
+  customElements.define('wheel-picker', WheelPickerElement);
+}
+export default WheelPickerElement;
 ```
 
 ## vanilla\WizardSteps.js

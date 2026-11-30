@@ -36,6 +36,10 @@ CATEGORIES = {
         ("screens", "AI chat stop generation streaming interrupt button", "web"),
         ("screens", "chat file context retrieval document preview", "web"),
         ("screens", "AI chat welcome screen suggested prompts cards", "web"),
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios chat ai assistant bubbles", "ios"),
+        ("screens", "ios ai chat suggestions keyboard", "ios"),
+
     ],
     # Agent / tools
     "agent": [
@@ -60,6 +64,10 @@ CATEGORIES = {
         ("screens", "invite teammates referral onboarding step", "web"),
         ("screens", "role selection use case picker onboarding", "web"),
         ("screens", "integration connect onboarding checklist", "web"),
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios onboarding permission pre-prompts", "ios"),
+        ("screens", "ios sign up sign in apple google buttons", "ios"),
+
     ],
     # Monetization
     "paywall": [
@@ -82,6 +90,10 @@ CATEGORIES = {
         ("screens", "activity log recent events dashboard widget", "web"),
         ("screens", "overview homepage widgets customizable grid", "web"),
         ("screens", "onboarding progress checklist dashboard card", "web"),
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios stats dashboard cards charts", "ios"),
+        ("screens", "ios activity summary widgets", "ios"),
+
     ],
     # Base interactions
     "basics": [
@@ -107,6 +119,10 @@ CATEGORIES = {
         ("screens", "survey questionnaire rating scale nps", "web"),
         ("screens", "conditional form fields dynamic reveal", "web"),
         ("screens", "inline editable table cell click edit", "web"),
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios form text fields keyboard accessory", "ios"),
+        ("screens", "ios date picker wheel sheet", "ios"),
+
     ],
     # Navigation & layout
     "navigation": [
@@ -175,6 +191,10 @@ CATEGORIES = {
         ("screens", "product variants selector size color swatches", "web"),
         ("screens", "wishlist saved items price tracking", "web"),
         ("screens", "coupon promo code redeem input", "web"),
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios product detail add to cart", "ios"),
+        ("screens", "ios checkout payment sheet", "ios"),
+
     ],
     # Editor & canvas
     "editor": [
@@ -302,6 +322,10 @@ CATEGORIES = {
         ("screens", "credits top up prepaid balance", "web"),
         ("screens", "tax address region billing details form", "web"),
         ("screens", "usage based metered pricing breakdown", "web"),
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios paywall subscription plans", "ios"),
+        ("screens", "ios in-app purchase confirm sheet", "ios"),
+
     ],
     # Notification & email design
     "notifications": [
@@ -313,6 +337,10 @@ CATEGORIES = {
         ("screens", "email notification settings digest frequency", "web"),
         ("screens", "push notification permission prompt banner", "web"),
         ("screens", "notification empty state all caught up", "web"),
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios notification center list", "ios"),
+        ("screens", "ios in-app inbox notifications feed", "ios"),
+
     ],
     # Mobile form factor (web responsive / app mirrors)
     "mobile": [
@@ -335,17 +363,16 @@ CATEGORIES = {
         ("screens", "ios push notification permission prompt", "ios"),
         ("screens", "ios finance transaction list cards", "ios"),
         ("screens", "ios floating action button compose", "ios"),
-        # --- native Android ---
-        ("screens", "android material bottom navigation", "android"),
-        ("screens", "android onboarding carousel", "android"),
-        ("screens", "android chat messages input", "android"),
-        ("screens", "android settings toggles list", "android"),
-        ("screens", "android bottom sheet dialog", "android"),
-        ("screens", "android paywall subscribe", "android"),
-        ("screens", "android empty state offline", "android"),
-        ("screens", "android notification permission rationale", "android"),
-        ("screens", "android finance dashboard cards", "android"),
-        ("screens", "android floating action button", "android"),
+        # --- native Android: NOT available via Mobbin MCP. platform="android" (any case)
+        #     returns 0 results silently and tools/list has no android tool — the data model
+        #     is iOS-centric. The 10 android queries added 2026-11-30 were removed the same
+        #     day; do not re-add blindly. Re-test only if Mobbin ships android support.
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios camera scanner capture ui", "ios"),
+        ("screens", "ios maps location navigation sheet", "ios"),
+        ("screens", "ios media player now playing controls", "ios"),
+        ("screens", "ios health stats rings progress", "ios"),
+
     ],
     # Advanced tables & dense data UI
     "tables": [
@@ -368,6 +395,10 @@ CATEGORIES = {
         ("screens", "appearance theme display preferences", "web"),
         ("screens", "domain custom URL configuration verify", "web"),
         ("screens", "danger zone account deletion transfer", "web"),
+        # --- native platform expansion (2026-11-30) ---
+        ("screens", "ios settings profile detail rows", "ios"),
+        ("screens", "ios preferences toggles sections", "ios"),
+
     ],
 }
 
@@ -418,6 +449,12 @@ def search(token, kind, query, platform, limit=8):
             time.sleep(wait)
     else:
         print(f"  query failed after retries: {last_err}")
+        # 401 = access_token expired (1h TTL). Abort the whole run instead of
+        # burning the remaining categories with empty results (2026-11-17 and
+        # 2026-11-30 rounds: silent 401s overwrote category JSONs with empty
+        # blocks and wasted the rest of the queue). Stop -> refresh -> resume.
+        if "401" in str(last_err):
+            raise SystemExit("401: access_token expired — refresh and resume from this category")
         return {}
     content = res.get("result", {}).get("content", [])
     # The MCP response may prepend a non-JSON notice (e.g. AI usage banner);

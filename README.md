@@ -18,7 +18,7 @@
 
 ## 🗂️ 分类体系 (registry/ · v3.10.0 起)
 
-全部 260 个组件已建立机器可读分类，供 Agent 按类检索与 Gallery 按类筛选：
+全部 266 个组件已建立机器可读分类，供 Agent 按类检索与 Gallery 按类筛选：
 
 - **`registry/taxonomy.json`** — 词表：15 个互斥主分类（category，单值）+ 43 个分面标签（tags，多值，kebab-case，含 panel 面板），含中英文标签与 5 个分面组（interaction / visual / content-form / behavior / domain）。
 - **`registry/components.json`** — 映射：每组件一条 `{n, name, category, tags}`，与 llms.txt 账本 0..259 严格对齐。
@@ -273,6 +273,9 @@ Gallery 左侧 TOC 已内置「分类下拉筛选 + 分类色点 + 每个 sectio
 | **`InsightReviewQueue`** | AI 建议审核队列 | sources 侧栏 paused 徽章 + Add source、source→AI insight 成对卡 + confidence、四动作栈（Looks good/Make idea/Move insight/Delete）、Credit usage 计数、acted 行折叠状态行（insight-action/source-toggle/source-add）|
 | **`VersionHistoryPanel`** | 文档版本历史面板 | 版本行头像/缩写 + 作者 + 时间 + Current 徽章、选中 violet 高亮 aria-pressed、预览区 author·time + summary、Restore 钮 current 版本禁用（version-select/version-restore）|
 | **`SkeletonChatScreen`** | 聊天骨架屏 | 灰阶 pulse 占位：会话列表行（头像圆+双条）+ 消息气泡（左右交替+宽度变化）、two-pane/thread/list 三形态、行数与动画可调、aria-hidden 静态占位 |
+| **`ActionSheet`** | iOS 操作面板 | 底部锚定面板 + 拖拽横条、meta 小字 + 标题/描述块、动作行（hint/尾部图标/danger rose/disabled）、primary+secondary 双胶囊 footer、cancel 行 + backdrop/Escape 关闭（action/cancel）|
+| **`WheelPicker`** | iOS 滚轮选择器 | cancel·title·done 工具栏、居中选中带、每列仅渲染选中 ±2 行（距离衰减透明度）、缺省首项回退、sr-only 值摘要（column-change/done/cancel）|
+| **`SegmentedControl`** | 分段切换控件 | pill 滑块 thumb（百分比 calc 定位 + 200ms 过渡）/ underline 下划线双变体、图标 + 计数 badge、radiogroup 语义、sm/md + full-width + disabled（change）|
 | **`UiIcon`** | 统一图标系统 | 零依赖 SVG 图标，React / Vue / Vanilla 同名 API，支持尺寸、线宽、颜色与无障碍标签 |
 
 ---

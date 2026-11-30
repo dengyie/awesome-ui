@@ -67,6 +67,9 @@ GROUPS = [
     (["gantt"], ["甘特图"], r"Gantt"),
     (["calendar"], ["日历"], r"Calendar|SchedulerSlots|TimeSlotPicker"),
     (["picker", "selector"], ["选择器"], r"Picker$|Selector$|ComboBox|ColorPicker"),
+    (["wheel", "drum", "date wheel"], ["滚轮", "滚轮选择", "日期滚轮"], r"WheelPicker"),
+    (["action sheet", "share sheet"], ["操作表", "动作面板", "底部菜单"], r"ActionSheet"),
+    (["segmented control", "segment switch"], ["分段控制", "分段切换", "分段选择"], r"SegmentedControl"),
     (["dropdown", "select"], ["下拉"], r"Dropdown|ComboBox|EntityMultiSelectPicker|ModelSelector|AccountSwitcher|WorkspaceSwitcher|ColumnVisibility|ZoomControl"),
     (["icon", "svg icon", "icon library"], ["图标"], r"UiIcon"),
     (["search"], ["搜索"], r"Search"),
@@ -132,8 +135,8 @@ GROUPS = [
 # check_registry enforces sync, CI diff gate blocks drift.
 CAPABILITY_ALIASES = [
     ("排序", r"\bsort(?:able|ing|ed)?\b", []),
-    ("拖拽", r"\bdrag(?:gable|ging|ged)?\b", []),
-    ("拖放", r"\bdrag(?:gable|ging|ged)?\b", []),
+    ("拖拽", r"\bdrag(?:gable|ging|ged)?\b", ["ActionSheet"]),  # "drag handle" affordance ≠ drag-and-drop
+    ("拖放", r"\bdrag(?:gable|ging|ged)?\b", ["ActionSheet"]),  # same
     ("进度", r"\bprogress\b", []),
     ("复制", r"\bcopy(?:ing|ied)?\b", []),
     ("撤销", r"\b(?:undo|redo)\b", []),

@@ -1,8 +1,8 @@
 {
   "version": "1.2.0",
-  "updated": "2026-11-21",
+  "updated": "2026-11-30",
   "$comment": "awesome-ui component registry — one entry per ledger component (llms.txt 0..N). category is a single taxonomy id; tags are multi-value facet ids. Validated by tools/check_registry.py. Keep in sync with llms.txt on every new component batch.",
-  "count": 263,
+  "count": 266,
   "components": [
     {
       "n": 0,
@@ -8243,6 +8243,115 @@
           "variant"
         ],
         "events": []
+      }
+    },
+    {
+      "n": 263,
+      "name": "ActionSheet",
+      "category": "overlays",
+      "tags": [
+        "modal",
+        "popover",
+        "animated"
+      ],
+      "desc": "native-style action sheet — bottom-anchored rounded panel with drag handle, gray meta caption + title/description block, action rows (label + optional hint, trailing icon, destructive rose tone, disabled state) and a dual capsule footer (primary filled / secondary outline), plus cancel row and backdrop/Escape dismissal (fires action {id} / cancel).",
+      "aliases": [
+        "action sheet",
+        "share sheet",
+        "操作表",
+        "动作面板",
+        "底部菜单"
+      ],
+      "api": {
+        "props": [
+          "actions",
+          "cancelText",
+          "className",
+          "description",
+          "footer",
+          "meta",
+          "onAction",
+          "onCancel",
+          "open",
+          "title"
+        ],
+        "events": [
+          "action",
+          "cancel"
+        ]
+      }
+    },
+    {
+      "n": 264,
+      "name": "WheelPicker",
+      "category": "primitives",
+      "tags": [
+        "picker",
+        "animated",
+        "aria"
+      ],
+      "desc": "multi-column drum picker — iOS wheel picker with cancel/title/done toolbar, centred selection band, per-column listboxes that window two rows either side of the selection (distance fades the rows), first-option fallback and controlled per-column values (fires column-change {key,value,values} / done {values} / cancel).",
+      "aliases": [
+        "wheel picker",
+        "selector",
+        "选择器",
+        "drum",
+        "date wheel",
+        "滚轮",
+        "滚轮选择",
+        "日期滚轮"
+      ],
+      "api": {
+        "props": [
+          "cancelText",
+          "className",
+          "columns",
+          "doneText",
+          "onCancel",
+          "onColumnChange",
+          "onDone",
+          "title",
+          "value"
+        ],
+        "events": [
+          "cancel",
+          "column-change",
+          "done"
+        ]
+      }
+    },
+    {
+      "n": 265,
+      "name": "SegmentedControl",
+      "category": "primitives",
+      "tags": [
+        "tabs",
+        "picker",
+        "aria"
+      ],
+      "desc": "pill or underline single-select switcher — sliding thumb docked in a grey track (pill) or a bottom-border indicator (underline), optional per-segment icons and count badges, radiogroup semantics with size/full-width/disabled props (fires change {value}).",
+      "aliases": [
+        "segmented control",
+        "segment switch",
+        "分段控制",
+        "分段切换",
+        "分段选择"
+      ],
+      "api": {
+        "props": [
+          "ariaLabel",
+          "className",
+          "disabled",
+          "fullWidth",
+          "onChange",
+          "options",
+          "size",
+          "value",
+          "variant"
+        ],
+        "events": [
+          "change"
+        ]
       }
     }
   ]

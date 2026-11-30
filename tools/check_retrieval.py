@@ -73,6 +73,19 @@ FIXTURES = [
     ("玻璃拟态", "LiquidGlass"),
     # contract-level retrieval (api surface)
     ("cropper", "AvatarCropDialog"),
+    # native interaction primitives (v3.15.0): agents ask by the iOS gesture
+    # affordance ("share sheet", "操作表") and by the CJK noun they see in apps
+    ("action sheet", "ActionSheet"),
+    ("share sheet", "ActionSheet"),
+    ("操作表", "ActionSheet"),
+    ("底部菜单", "ActionSheet"),
+    ("wheel picker", "WheelPicker"),
+    ("drum", "WheelPicker"),
+    ("滚轮选择", "WheelPicker"),
+    ("日期滚轮", "WheelPicker"),
+    ("segmented control", "SegmentedControl"),
+    ("分段控制", "SegmentedControl"),
+    ("分段切换", "SegmentedControl"),
     # CJK capability verbs (desc-driven CAPABILITY_ALIASES): agents ask by
     # behavior ("a table I can sort", "a drag-droppable board"), not just nouns
     ("表格 排序", "DataTable"),

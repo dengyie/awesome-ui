@@ -34,7 +34,7 @@
 | `media/27_Suno.png` | 播放列表页（渐变封面 + 曲目行 + Remix 下拉 + 底部播放条 + Queue 面板） | `#206 AudioPlaylistPage`（本就是 Suno audio workspace pattern 实现） | 同构，skip |
 | `lists/33_Notion_Mail.png` | 邮件保存视图（筛选 chips + 时间分桶 + 未读计数侧栏） | chips ≈ `#58 FilterBar` + 保存视图 ≈ `#230 TableSavedViews` + 邮件行 ≈ `#75 InboxList` | 组合模式不立项；时间分桶组头记 InboxList 增强注记 |
 | `billing/32_Navan.png` | 支付方式管理（personal/corporate 分组卡 + 默认单选 + 编辑/删除） | `#120 PaymentMethodCard`（brand tile + 掩码号 + Change/Add） | 变体组合，skip |
-| `agent/25_Browserbase.png` | Agent run 详情（goal+status+run-id+步骤流 Prompt/Reason/Tool+HTTP probe 列表+Result JSON） | `#214 AgentRunLog` / `#223 AgentSessionTimeline` / `#212 SessionDiagnosticsPanel` 高度疑似覆盖 | **P2 待深查**（2026-11-30 经 PIL 降采样后复查，与三既有 agent-ops 组件边界需逐 prop 对照后再定） |
+| `agent/25_Browserbase.png` | Agent run 详情（goal+status+run-id+步骤流 Prompt/Reason/Tool+HTTP probe 列表+Result JSON） | **`#186 AgentSessionTimeline`**（账本明载即 "Browserbase agent session — summary chips + segmented activity strip, Reason/Tool step list and request panel" pattern，本库已实现）；另 `#34 AgentRunLog` / `#212 SessionDiagnosticsPanel` 同域 | **重叠 skip**（2026-11-30 经 PIL 降采样复查 + 账本对照定案；v5 初稿误记编号 #214/#223——编号必须 grep 账本核实的老教训再次应验） |
 
 **方法论补记（2026-11-30）**：超过图片预算的大 WebP 样张可用 PIL 降采样转存后查看（`Image.thumbnail` → PNG），Browserbase 样张经此路径解锁——此前"超预算=不可查"的样本不再是死区。
 
