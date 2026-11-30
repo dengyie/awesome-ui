@@ -55,7 +55,7 @@ python -I tools/query_registry.py --stats                # 分类/标签分布
 - **`docs/roadmap-v2-candidates.md`**：v2 候选与批次执行记录（已收官）。
 - **`docs/roadmap-v3-candidates.md`**：**v3 候选报告（当前活跃）**——储备池 8+5 新组件候选 + P1 增强 + 素材按需扩容策略。
 - **`docs/mobbin-patterns-2026-11.md`**：Mobbin pattern 研究报告（设计决策的依据来源）。
-- **素材 SOP**：`tools/mobbin_auth.py`（OAuth）/ `tools/mobbin_fetch.py`（分品类拉取）；参考图在 `references/`（gitignore，仅本地参考，勿提交）。
+- **素材 SOP**：`tools/mobbin_auth.py`（OAuth）/ `tools/mobbin_fetch.py`（分品类拉取）/ `tools/gen_references_index.py`（按磁盘重生成 INDEX）；参考图在 `references/`（gitignore，仅本地参考，勿提交）。
 
 ## 分类体系（按类检索，v3.10.0 起）
 
@@ -82,6 +82,7 @@ awesome-ui/
 │   ├── check_registry.py    #   一致性校验（账本对齐/词表/内嵌数据/section-id 门禁）
 │   ├── check_llms_ledger.py #   账本格式校验
 │   ├── gen_registry_embed.py#   Gallery 内嵌数据重建
+│   ├── gen_references_index.py# references/INDEX.md 按磁盘重生成（计数/清单自愈）
 │   └── deploy.sh            #   生产站一条命令部署（打包→上传→原子换目录→三方 MD5 验收，--rollback 应急回滚）
 ├── react/                   # React 18/19 + Tailwind 单文件组件 ×259（TSX）
 ├── vue/                     # Vue 3 SFC 单文件组件 ×259

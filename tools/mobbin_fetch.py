@@ -470,10 +470,29 @@ def search(token, kind, query, platform, limit=8):
     return fallback or {}
 
 
-def download(url, path):
+def download(url, path, tries=3):
+    # The CDN intermittently drops mid-stream (SSL EOF / IncompleteRead). Writing
+    # straight to `path` left 0-byte files behind whenever that happened, so buffer
+    # to a .part file and only rename on success; retry transient failures here.
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp, open(path, "wb") as f:
-        f.write(resp.read())
+    tmp = path + ".part"
+    last = None
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = resp.read()
+            if not data:
+                raise IOError("empty response")
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, path)
+            return
+        except Exception as ex:  # network/SSL hiccup: back off and retry
+            last = ex
+            time.sleep(2 * (i + 1))
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    raise last
 
 
 def fetch_category(token, cat, queries):
