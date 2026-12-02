@@ -1,6 +1,6 @@
 # Roadmap v6 候选报告（原生 iOS/Android 素材首次系统性研究 + v6.1.0 批次消费记录）
 
-> 状态：候选提案 + v6.1.0 / v6.2.0 / v6.3.0 批次消费记录。首轮选型池 = 9 品类原生手机端素材（mobile / ai-chat / billing / onboarding / settings / notifications / forms / commerce / dashboard，10 261 张），按品类分层抽样 36 张做**逐图视觉解析**后与 `llms.txt` 账本逐条对账；**v6.3.0 增补 8 个产品域**（travel 123 / fitness 121 / fintech 148 / food 252 / photo 135 / video 197 / education 110 / health 94 = 1 180 张，全库 37 品类 11 871 张），精选样张二次解析后产出 3 条零重叠候选。
+> 状态：候选提案 + v6.1.0 / v6.2.0 / v6.3.0 / v6.4.0 批次消费记录。首轮选型池 = 9 品类原生手机端素材（mobile / ai-chat / billing / onboarding / settings / notifications / forms / commerce / dashboard，10 261 张），按品类分层抽样 36 张做**逐图视觉解析**后与 `llms.txt` 账本逐条对账；**v6.3.0 增补 8 个产品域**（travel 123 / fitness 121 / fintech 148 / food 252 / photo 135 / video 197 / education 110 / health 94 = 1 180 张，全库 37 品类 11 871 张），精选样张二次解析后产出 3 条零重叠候选。
 > 前置定案：**Mobbin 无原生 Android 数据**（`platform="android"` 任意大小写均静默返回 0 结果，`tools/list` 也没有 android 工具，数据模型是 iOS 中心的）——Android 样张不可得，本轮"手机端素材"= iOS 原生 + 移动 Web 视图，已登记于 `tools/mobbin_fetch.py` 头注释。
 
 ## 执行记录（2026-11-30）
@@ -111,3 +111,16 @@
 - **测试**：`tests/new-components71.{react,vue,vanilla}.test.mjs` 共 21 项（React SSR 7 / Vue SSR 7 / vanilla jsdom 7），覆盖选区切换与取消、占用/禁用抑制、过道行号、价格与 aria、QR 确定性、动作事件、环比例 clamp、零目标、4 环上限、legend 开关。
 - **修过的坑**：① vanilla 数值属性 `Number(getAttribute())` 缺省得 0 → 统一 `intAttr`；② vanilla `TicketStub` 属性预渲染后再捕获 light-DOM，把自己的输出当 slot 包回 → 动作按钮翻倍，加 `_rendered` 守卫；③ Vue 模板 `cell.id!` 存活到 render → 改 `cell.id ?? ''`；④ React `TicketStub` 缺 `onAction` 且 vanilla `dispatchEvent(new CustomEvent(` 跨行写导致 registry 事件抽取失配；⑤ 别名假朋友同上。
 - **规模**：组件 269→272、源文件 807→816、回归 1000→1021。
+
+## 已消费批次 v6.4.0（#272 / #273 / #274 / #275 / #276 / #277，v3.18.0，2026-12-02）
+
+- **素材**：`tools/mobbin_fetch.py` CATEGORIES 36→42，新增 6 个产品域（shopping / music / news / weather / productivity / social），实拉 1 073 张（shopping 206 · music 252 · news 170 · weather 94 · productivity 169 · social 182）；全库 43 品类 12 979 张（`references/INDEX.md` 重建）。MangoDrive 增量同步后台执行。
+- **视觉解析**：`gemini-3.8-flash-high` 全链路 503，`gemini-3.7-flash` 报无有效图像输入，`gemini-3-8-flash`/`gemini-3.6-flash` 返回空 choices，`gemini-3.1-pro` 图文错配——最终切 `openai/gpt-4o`，五段式中文 prompt（`max_tokens: 950` / `temperature: 0`）每类 12 张（productivity 11），`valid()` 断言“界面类型”+“视觉细节”且 > 600 字，全部通过。
+- **零重叠论证**：评价聚合 + 买家秀（`shopping`：评分直方图 + 图片评论 + verified + helpful）→ `#272 ReviewPhotoGallery`（`#143 OrderTracker` 只有订单进度、`#184 ProductDetail` 家族无评价图墙）；歌词同步页（`music`：封面 + 滚动歌词 + 高亮行 + 点击 seek）→ `#273 LyricsSyncView`（`#78 AudioNotePlayer` / `#120 AudioPlaylistPage` 均无逐行歌词状态机）；底部播放条（`music`：缩略封面 + 进度 + 传输键 + 队列）→ `#274 NowPlayingBar`；天气雷达时间轴（`weather`：帧标签 + 刻度轨 + 播放 + 1h/12h + 强度图例）→ `#275 RadarTimelineScrubber`（`#33 DataTable` / `#175 RoadmapTimeline` 语义无关）；打卡热力网格（`productivity`：7 行 × N 列 level 色阶 + streak + best）→ `#276 HabitStreakGrid`（`#271 ActivityRings` 是同心环而非日历网格）；故事栏（`social`：渐变未读环 + 已读灰环 + live + add）→ `#277 StoriesRail`（`#57 AvatarGroup` 是重叠头像堆）。registry 门控 `review photo` / `lyrics` / `now playing` / `radar timeline` / `habit streak` / `stories` 均 0 命中 → 手写合规。
+- **实现**：三端各 6 文件（`react/ReviewPhotoGallery.tsx` / `LyricsSyncView.tsx` / `NowPlayingBar.tsx` / `RadarTimelineScrubber.tsx` / `HabitStreakGrid.tsx` / `StoriesRail.tsx`，`vue/*.vue`，`vanilla/*.js`），共 18 个新文件。React 统一 `import { UiIcon }`（具名导出），vanilla 无 UiIcon 依赖、图标全部内联 SVG。
+- **账本**：`llms.txt` #272–#277（278 条目 0..277，`check_llms_ledger` OK）；`llms-full.txt` 816→834 段（插入式重建，difflib 断言仅 insert）。
+- **注册表**：`registry/components.json` 272→278（version 1.4.0→1.5.0），新分类落位 commerce / media×2 / data-display×2 / content；六组别名（含 CJK：评价·买家秀·评分 / 歌词·滚动歌词 / 正在播放·播放条 / 天气雷达·雷达回放 / 习惯打卡·连续天数 / 故事·限时动态）；fixtures 98→111 全过。
+- **Gallery**：section-272–277（h2 263–268，按 −9 偏移规则）+ 六条 vanilla script 标签 + 单引号 JSON 直传演示（评价含 data-URI 买家秀图 / 歌词按 time=34 定位 / 播放条 74÷222 / 雷达 7 帧 + 四档图例 / 打卡 30 天 / 故事含 seen+live+add）+ 全站 276 处 `?v=3.18.0`。
+- **测试**：`tests/new-components72.{react,vue,vanilla}.test.mjs` 共 38 项（React SSR 13 / Vue SSR 13 / vanilla jsdom 12），覆盖直方图派生与过滤、空态、歌词 playhead 与 clamp、播放条零时长、雷达刻度/键盘、level clamp、seen/live/add 分支；全量 1 059 项 + `npm run typecheck`。
+- **修过的坑**：① 五个新 React 组件误用 `import UiIcon from`（UiIcon 仅具名导出）→ SSR 直接 `does not provide an export named 'default'`，改 `{ UiIcon }`；② Vue `<template>` 内联 “Live” 两侧换行导致 SSR 输出 `> Live <`，测试断言需 `\s*`；③ vanilla `ReviewPhotoGallery` 的 filter 初始化守卫要用私有 `__filter`，不能用永远返回 null 的 getter；④ 本机 shell heredoc 长内容截断 → 生成脚本落盘到 `E:/tmp` 再 `python -I` 执行。
+- **规模**：组件 272→278、源文件 816→834、回归 1 021→1 059。

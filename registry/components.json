@@ -1,8 +1,8 @@
 {
-  "version": "1.4.0",
-  "updated": "2026-12-01",
+  "version": "1.5.0",
+  "updated": "2026-12-02",
   "$comment": "awesome-ui component registry — one entry per ledger component (llms.txt 0..N). category is a single taxonomy id; tags are multi-value facet ids. Validated by tools/check_registry.py. Keep in sync with llms.txt on every new component batch.",
-  "count": 272,
+  "count": 278,
   "components": [
     {
       "n": 0,
@@ -8615,6 +8615,274 @@
           "strokeWidth"
         ],
         "events": []
+      }
+    },
+    {
+      "n": 272,
+      "name": "ReviewPhotoGallery",
+      "category": "commerce",
+      "tags": [
+        "card",
+        "list",
+        "filter",
+        "image",
+        "avatar",
+        "badge",
+        "empty-state",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "rating summary with a 5→1 star histogram and review cards — verified badges, photo strips, helpful votes and star filtering with an empty state.",
+      "aliases": [
+        "review photo gallery",
+        "reviews",
+        "review photos",
+        "customer reviews",
+        "rating breakdown",
+        "score breakdown",
+        "star rating",
+        "评价",
+        "买家秀",
+        "评分",
+        "星级筛选"
+      ],
+      "api": {
+        "props": [
+          "className",
+          "count",
+          "distribution",
+          "filter",
+          "heading",
+          "onFilterChange",
+          "onHelpful",
+          "onPhotoClick",
+          "rating",
+          "reviews"
+        ],
+        "events": [
+          "filter-change",
+          "helpful",
+          "photo-click"
+        ]
+      }
+    },
+    {
+      "n": 273,
+      "name": "LyricsSyncView",
+      "category": "media",
+      "tags": [
+        "audio",
+        "list",
+        "animated",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "album art beside a scrolling lyric sheet — active line highlighted from the playhead, past/future tone steps, seek-on-tap and a progress rail.",
+      "aliases": [
+        "lyrics sync view",
+        "synced lyrics",
+        "lyric sheet",
+        "karaoke",
+        "歌词",
+        "滚动歌词",
+        "歌词同步",
+        "卡拉OK",
+        "进度"
+      ],
+      "api": {
+        "props": [
+          "activeIndex",
+          "artist",
+          "className",
+          "cover",
+          "duration",
+          "lines",
+          "onSeek",
+          "time",
+          "title"
+        ],
+        "events": [
+          "seek"
+        ]
+      }
+    },
+    {
+      "n": 274,
+      "name": "NowPlayingBar",
+      "category": "media",
+      "tags": [
+        "audio",
+        "badge",
+        "animated",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "docked transport bar — artwork with playing equalizer, title/artist, like toggle, seekable progress with elapsed/duration, prev/play/next and a queue badge capped at 99+.",
+      "aliases": [
+        "now playing bar",
+        "now playing",
+        "mini player",
+        "playback bar",
+        "music player",
+        "正在播放",
+        "播放器",
+        "播放条",
+        "迷你播放器",
+        "进度",
+        "播放"
+      ],
+      "api": {
+        "props": [
+          "artist",
+          "artwork",
+          "className",
+          "duration",
+          "liked",
+          "onLike",
+          "onNext",
+          "onPrev",
+          "onQueue",
+          "onSeek",
+          "onTogglePlay",
+          "playing",
+          "position",
+          "queueCount",
+          "title"
+        ],
+        "events": [
+          "like",
+          "next",
+          "prev",
+          "queue",
+          "seek",
+          "toggle-play"
+        ]
+      }
+    },
+    {
+      "n": 275,
+      "name": "RadarTimelineScrubber",
+      "category": "data-display",
+      "tags": [
+        "timeline",
+        "svg-chart",
+        "animated",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "weather-radar timeline — frame label, tick track with playhead, play/pause, look-ahead range switch and an intensity legend.",
+      "aliases": [
+        "radar timeline scrubber",
+        "时间线",
+        "weather radar",
+        "radar timeline",
+        "timeline scrubber",
+        "radar playback",
+        "天气雷达",
+        "雷达回放",
+        "时间轴",
+        "时间轴拖动",
+        "播放",
+        "暂停"
+      ],
+      "api": {
+        "props": [
+          "className",
+          "frames",
+          "index",
+          "legend",
+          "onFrameChange",
+          "onRangeChange",
+          "onTogglePlay",
+          "playing",
+          "range",
+          "ranges"
+        ],
+        "events": [
+          "frame-change",
+          "range-change",
+          "toggle-play"
+        ]
+      }
+    },
+    {
+      "n": 276,
+      "name": "HabitStreakGrid",
+      "category": "data-display",
+      "tags": [
+        "calendar",
+        "svg-chart",
+        "animated",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "contribution-style check-in grid — 7-row columns of level-tinted cells, streak badge, less/more legend and personal-best footer.",
+      "aliases": [
+        "habit streak grid",
+        "habit tracker",
+        "habit streak",
+        "streak grid",
+        "check-in grid",
+        "contribution graph",
+        "习惯打卡",
+        "连续天数",
+        "打卡热力图",
+        "贡献图"
+      ],
+      "api": {
+        "props": [
+          "best",
+          "cells",
+          "className",
+          "label",
+          "legend",
+          "onCellClick",
+          "streak",
+          "weekdays"
+        ],
+        "events": [
+          "cell-click"
+        ]
+      }
+    },
+    {
+      "n": 277,
+      "name": "StoriesRail",
+      "category": "content",
+      "tags": [
+        "avatar",
+        "image",
+        "list",
+        "animated",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "horizontally scrolling story avatars — unseen gradient rings, seen muted rings, live badges, initials fallback and a leading add tile.",
+      "aliases": [
+        "stories rail",
+        "story rail",
+        "story rings",
+        "instagram stories",
+        "故事",
+        "限时动态",
+        "故事栏",
+        "动态头像",
+        "静音"
+      ],
+      "api": {
+        "props": [
+          "addLabel",
+          "className",
+          "heading",
+          "items",
+          "onAdd",
+          "onSelect",
+          "showAdd"
+        ],
+        "events": [
+          "add",
+          "select"
+        ]
       }
     }
   ]

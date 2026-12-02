@@ -126,6 +126,12 @@ GROUPS = [
     (["review queue", "triage", "审核队列"], ["审核", "队列"], r"ReviewQueue"),
     (["version history", "restore version", "版本历史"], ["版本历史", "历史版本"], r"VersionHistory"),
     (["skeleton", "loading placeholder", "加载占位", "加载骨架"], ["骨架屏", "加载占位"], r"Skeleton"),
+    (["reviews", "review photos", "customer reviews", "rating breakdown", "score breakdown", "star rating"], ["评价", "买家秀", "评分", "星级筛选"], r"ReviewPhotoGallery"),
+    (["lyrics", "synced lyrics", "lyric sheet", "karaoke"], ["歌词", "滚动歌词", "歌词同步", "卡拉OK"], r"LyricsSyncView"),
+    (["now playing", "mini player", "playback bar", "music player"], ["正在播放", "播放器", "播放条", "迷你播放器"], r"NowPlayingBar"),
+    (["weather radar", "radar timeline", "timeline scrubber", "radar playback"], ["天气雷达", "雷达回放", "时间轴", "时间轴拖动"], r"RadarTimelineScrubber"),
+    (["habit tracker", "habit streak", "streak grid", "check-in grid", "contribution graph"], ["习惯打卡", "连续天数", "打卡热力图", "贡献图"], r"HabitStreakGrid"),
+    (["stories", "story rail", "story rings", "instagram stories"], ["故事", "限时动态", "故事栏", "动态头像"], r"StoriesRail"),
 ]
 
 # Capability aliases: functional VERBS ("能排序的表格", "可拖拽的看板") are

@@ -1,6 +1,6 @@
 # awesome-ui: full component sources
 
-> Single-file bundle of all 816 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
+> Single-file bundle of all 834 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
 
 ## react\AIInlineMenu.tsx
 
@@ -15247,6 +15247,140 @@ export default function GuardrailReviewQueue({
 }
 ```
 
+## react\HabitStreakGrid.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface HabitCell {
+  /** ISO date used as the stable cell key, e.g. "2026-11-30". */
+  date: string;
+  /** 0 = none, 4 = strongest check-in. */
+  level: number;
+  note?: string;
+}
+
+export interface HabitStreakGridProps {
+  /** Ordered check-in cells; each group of 7 renders as one column (Mon→Sun). */
+  cells: HabitCell[];
+  label?: string;
+  /** Current consecutive-day streak, shown as a badge when > 0. */
+  streak?: number;
+  /** Personal best, shown in the footer when provided. */
+  best?: number;
+  weekdays?: string[];
+  legend?: boolean;
+  className?: string;
+  onCellClick?: (cell: HabitCell) => void;
+}
+
+const LEVEL_CLASS = [
+  "bg-zinc-100 dark:bg-zinc-800",
+  "bg-emerald-200 dark:bg-emerald-950",
+  "bg-emerald-300 dark:bg-emerald-800",
+  "bg-emerald-500 dark:bg-emerald-600",
+  "bg-emerald-700 dark:bg-emerald-400",
+];
+
+const clampLevel = (level: number): number => Math.max(0, Math.min(4, Math.round(Number.isFinite(level) ? level : 0)));
+
+/**
+ * HabitStreakGrid - contribution-style 7-column check-in grid with streak
+ * badge, legend and personal-best footer.
+ */
+export const HabitStreakGrid: React.FC<HabitStreakGridProps> = ({
+  cells,
+  label = "Daily habit",
+  streak,
+  best,
+  weekdays = ["Mon", "", "Wed", "", "Fri", "", "Sun"],
+  legend = true,
+  className = "",
+  onCellClick,
+}) => {
+  if (!cells.length) return null;
+
+  return (
+    <section
+      data-habit-grid
+      className={`rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 data-habit-label className="text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            {label}
+          </h3>
+          <p className="text-[10px] text-zinc-400 dark:text-zinc-500">{cells.length} days tracked</p>
+        </div>
+        {typeof streak === "number" && streak > 0 ? (
+          <span
+            data-habit-streak={streak}
+            className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold tabular-nums text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+          >
+            <UiIcon name="zap" size={11} />
+            {streak}-day streak
+          </span>
+        ) : null}
+      </header>
+
+      <div className="mt-3 flex gap-1.5">
+        <div aria-hidden="true" className="grid shrink-0 gap-[3px] pt-0 text-[8px] leading-[12px] text-zinc-400 dark:text-zinc-500" style={{ gridTemplateRows: "repeat(7, 12px)" }}>
+          {weekdays.map((day, index) => (
+            <span key={`${day}-${index}`} className="h-3">
+              {day}
+            </span>
+          ))}
+        </div>
+
+        <div
+          data-habit-cells
+          className="grid gap-[3px]"
+          style={{ gridTemplateRows: "repeat(7, 12px)", gridAutoFlow: "column" }}
+        >
+          {cells.map((cell) => {
+            const level = clampLevel(cell.level);
+            return (
+              <button
+                key={cell.date}
+                type="button"
+                data-habit-cell={cell.date}
+                data-habit-level={level}
+                title={`${cell.date}${cell.note ? ` · ${cell.note}` : ""}`}
+                aria-label={`${cell.date}: level ${level} of 4`}
+                onClick={() => onCellClick?.(cell)}
+                className={`h-3 w-3 rounded-[3px] ${LEVEL_CLASS[level]} transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+        {legend ? (
+          <span data-habit-legend className="inline-flex items-center gap-1 text-[9px] text-zinc-400 dark:text-zinc-500">
+            Less
+            {LEVEL_CLASS.map((tone, index) => (
+              <span key={index} aria-hidden="true" className={`h-2.5 w-2.5 rounded-[2px] ${tone}`} />
+            ))}
+            More
+          </span>
+        ) : (
+          <span />
+        )}
+        {typeof best === "number" ? (
+          <span data-habit-best className="text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">
+            Best {best} days
+          </span>
+        ) : null}
+      </footer>
+    </section>
+  );
+};
+
+export default HabitStreakGrid;
+```
+
 ## react\HealthDonutStats.tsx
 
 ```tsx
@@ -17931,6 +18065,138 @@ export const LogoCloud: React.FC<LogoCloudProps> = ({
 export default LogoCloud;
 ```
 
+## react\LyricsSyncView.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface LyricLine {
+  /** Start time in seconds. */
+  time: number;
+  text: string;
+}
+
+export interface LyricsSyncViewProps {
+  title: string;
+  artist: string;
+  lines: LyricLine[];
+  cover?: string;
+  /** Controlled active line index; derived from `time` when omitted. */
+  activeIndex?: number;
+  /** Current playback time in seconds, used when `activeIndex` is absent. */
+  time?: number;
+  /** Track length in seconds; defaults to the last lyric timestamp. */
+  duration?: number;
+  className?: string;
+  onSeek?: (time: number, index: number) => void;
+}
+
+const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+
+const mmss = (seconds: number): string => {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+/**
+ * LyricsSyncView - album art plus a vertically scrolling lyric sheet whose
+ * active line is highlighted and tappable for seeking.
+ */
+export const LyricsSyncView: React.FC<LyricsSyncViewProps> = ({
+  title,
+  artist,
+  lines,
+  cover,
+  activeIndex,
+  time = 0,
+  duration,
+  className = "",
+  onSeek,
+}) => {
+  if (!lines.length) return null;
+
+  const active = typeof activeIndex === "number"
+    ? clamp(Math.round(activeIndex), 0, lines.length - 1)
+    : lines.reduce((last, line, index) => (line.time <= time ? index : last), 0);
+  const total = duration && duration > 0 ? duration : lines[lines.length - 1]?.time ?? 0;
+  const elapsed = typeof activeIndex === "number" ? lines[active]?.time ?? 0 : clamp(time, 0, total);
+  const progress = total > 0 ? clamp((elapsed / total) * 100, 0, 100) : 0;
+
+  return (
+    <section
+      data-lyrics-view
+      className={`grid gap-5 rounded-2xl border border-zinc-200 bg-gradient-to-br from-zinc-950 via-zinc-900 to-indigo-950 p-5 text-white sm:grid-cols-[190px_minmax(0,1fr)] ${className}`}
+    >
+      <div className="min-w-0">
+        <div
+          data-lyrics-cover
+          className="relative aspect-square w-full overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-400 shadow-lg"
+        >
+          {cover ? (
+            <img src={cover} alt={`${title} cover`} className="h-full w-full object-cover" loading="lazy" />
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden="true" className="absolute inset-0 m-auto h-16 w-16 text-white/70">
+              <path d="M9 18V6l10-2v12" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="6.5" cy="18" r="2.5" />
+              <circle cx="16.5" cy="16" r="2.5" />
+            </svg>
+          )}
+        </div>
+        <div className="mt-3">
+          <p data-lyrics-title className="truncate text-sm font-semibold">{title}</p>
+          <p data-lyrics-artist className="truncate text-[11px] text-white/60">{artist}</p>
+        </div>
+        <div className="mt-3 flex items-center justify-between text-[10px] tabular-nums text-white/50">
+          <span data-lyrics-elapsed>{mmss(elapsed)}</span>
+          <span data-lyrics-duration>{mmss(total)}</span>
+        </div>
+        <div aria-hidden="true" className="mt-1 h-1 overflow-hidden rounded-full bg-white/15">
+          <span data-lyrics-progress className="block h-full rounded-full bg-white/80" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+
+      <div className="relative min-w-0">
+        <ol data-lyrics-lines className="max-h-[300px] space-y-1 overflow-y-auto pr-1">
+          {lines.map((line, index) => {
+            const isActive = index === active;
+            const past = index < active;
+            return (
+              <li key={`${line.time}-${index}`}>
+                <button
+                  type="button"
+                  data-lyrics-line={index}
+                  data-lyrics-active={isActive ? "true" : undefined}
+                  aria-current={isActive ? "true" : undefined}
+                  onClick={() => onSeek?.(line.time, index)}
+                  className={`flex w-full items-baseline gap-3 rounded-lg px-2 py-1.5 text-left transition-colors ${
+                    isActive
+                      ? "bg-white/10 text-white"
+                      : past
+                        ? "text-white/45 hover:bg-white/5"
+                        : "text-white/30 hover:bg-white/5 hover:text-white/60"
+                  }`}
+                >
+                  <span className={`w-8 shrink-0 text-[9px] tabular-nums ${isActive ? "text-white/60" : "text-white/25"}`}>
+                    {mmss(line.time)}
+                  </span>
+                  <span className={`min-w-0 text-[13px] leading-6 ${isActive ? "font-semibold" : "font-normal"}`}>
+                    {line.text}
+                  </span>
+                  {isActive ? <UiIcon name="mic" size={12} className="ml-auto shrink-0 text-white/60" /> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+};
+
+export default LyricsSyncView;
+```
+
 ## react\MapActivityList.tsx
 
 ```tsx
@@ -20415,6 +20681,217 @@ export const NotificationPrefsMatrix: React.FC<NotificationPrefsMatrixProps> = (
 };
 
 export default NotificationPrefsMatrix;
+```
+
+## react\NowPlayingBar.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface NowPlayingBarProps {
+  title: string;
+  artist: string;
+  artwork?: string;
+  playing?: boolean;
+  /** Current position in seconds. */
+  position?: number;
+  /** Track length in seconds. */
+  duration?: number;
+  liked?: boolean;
+  /** Number shown next to the queue button; hides when zero/undefined. */
+  queueCount?: number;
+  className?: string;
+  onTogglePlay?: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onSeek?: (ratio: number) => void;
+  onLike?: () => void;
+  onQueue?: () => void;
+}
+
+const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+
+const mmss = (seconds: number): string => {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+const TransportButton = ({
+  label,
+  path,
+  onClick,
+  primary = false,
+}: {
+  label: string;
+  path: string;
+  onClick?: () => void;
+  primary?: boolean;
+}) => (
+  <button
+    type="button"
+    data-now-playing-action={label.toLowerCase().replace(/\s+/g, "-")}
+    aria-label={label}
+    onClick={onClick}
+    className={
+      primary
+        ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white transition-transform hover:scale-105 active:scale-95 dark:bg-zinc-100 dark:text-zinc-900"
+        : "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+    }
+  >
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={primary ? "h-5 w-5" : "h-4 w-4"}>
+      <path d={path} />
+    </svg>
+  </button>
+);
+
+/**
+ * NowPlayingBar - docked transport bar: artwork, track metadata, like toggle,
+ * seekable progress line, prev/play/next and a queue shortcut.
+ */
+export const NowPlayingBar: React.FC<NowPlayingBarProps> = ({
+  title,
+  artist,
+  artwork,
+  playing = false,
+  position = 0,
+  duration = 0,
+  liked = false,
+  queueCount,
+  className = "",
+  onTogglePlay,
+  onPrev,
+  onNext,
+  onSeek,
+  onLike,
+  onQueue,
+}) => {
+  const safeDuration = duration > 0 ? duration : 0;
+  const current = clamp(position, 0, safeDuration || position);
+  const ratio = safeDuration > 0 ? clamp(current / safeDuration, 0, 1) : 0;
+
+  const handleSeek = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!onSeek || safeDuration <= 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    onSeek(clamp((event.clientX - rect.left) / width, 0, 1));
+  };
+
+  return (
+    <div
+      data-now-playing
+      className={`flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-2.5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      <div
+        data-now-playing-artwork
+        className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-400"
+      >
+        {artwork ? (
+          <img src={artwork} alt="" className="h-full w-full object-cover" loading="lazy" />
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true" className="h-6 w-6 text-white/80">
+            <path d="M9 18V6l10-2v12" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="6.5" cy="18" r="2.5" />
+            <circle cx="16.5" cy="16" r="2.5" />
+          </svg>
+        )}
+        {playing ? (
+          <span aria-hidden="true" className="absolute bottom-1 right-1 flex gap-[2px]">
+            <span className="h-2 w-[2px] animate-pulse rounded-full bg-white/90" />
+            <span className="h-3 w-[2px] animate-pulse rounded-full bg-white/70" />
+            <span className="h-1.5 w-[2px] animate-pulse rounded-full bg-white/50" />
+          </span>
+        ) : null}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <p data-now-playing-title className="truncate text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">
+            {title}
+          </p>
+          <button
+            type="button"
+            data-now-playing-like
+            aria-label={liked ? "Remove from favourites" : "Add to favourites"}
+            aria-pressed={liked}
+            onClick={onLike}
+            className={`shrink-0 rounded-full p-1 transition-colors ${liked ? "text-rose-500" : "text-zinc-300 hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400"}`}
+          >
+            <svg viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.8} aria-hidden="true" className="h-3.5 w-3.5">
+              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8Z" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <p data-now-playing-artist className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">
+          {artist}
+        </p>
+
+        <div className="mt-1 flex items-center gap-2">
+          <span data-now-playing-elapsed className="w-7 shrink-0 text-right text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">
+            {mmss(current)}
+          </span>
+          <div
+            data-now-playing-track
+            role="slider"
+            aria-label="Seek"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(safeDuration)}
+            aria-valuenow={Math.round(current)}
+            tabIndex={0}
+            onClick={handleSeek}
+            onKeyDown={(event) => {
+              if (!onSeek || safeDuration <= 0) return;
+              if (event.key === "ArrowRight") onSeek(clamp(ratio + 0.05, 0, 1));
+              if (event.key === "ArrowLeft") onSeek(clamp(ratio - 0.05, 0, 1));
+            }}
+            className="group relative flex-1 cursor-pointer py-1.5"
+          >
+            <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+              <span data-now-playing-progress className="block h-full rounded-full bg-zinc-900 dark:bg-zinc-100" style={{ width: `${ratio * 100}%` }} />
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-zinc-900 opacity-0 transition-opacity group-hover:opacity-100 dark:bg-zinc-100"
+              style={{ left: `${ratio * 100}%` }}
+            />
+          </div>
+          <span data-now-playing-duration className="w-7 shrink-0 text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">
+            {mmss(safeDuration)}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-0.5">
+        <TransportButton label="Previous" path="M19 20 9 12l10-8v16ZM5 4v16" onClick={onPrev} />
+        <TransportButton
+          label={playing ? "Pause" : "Play"}
+          path={playing ? "M8 5h3v14H8zM13 5h3v14h-3z" : "M8 5v14l11-7z"}
+          primary
+          onClick={onTogglePlay}
+        />
+        <TransportButton label="Next" path="M5 4l10 8-10 8V4Zm14 0v16" onClick={onNext} />
+        <button
+          type="button"
+          data-now-playing-queue
+          aria-label="Open play queue"
+          onClick={onQueue}
+          className="relative ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true" className="h-4 w-4">
+            <path d="M4 6h16M4 12h16M4 18h10" strokeLinecap="round" />
+          </svg>
+          {queueCount && queueCount > 0 ? (
+            <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[8px] font-semibold text-white">
+              {queueCount > 99 ? "99+" : queueCount}
+            </span>
+          ) : null}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default NowPlayingBar;
 ```
 
 ## react\OnboardingChecklist.tsx
@@ -25361,6 +25838,174 @@ export const QuoteMasonry: React.FC<QuoteMasonryProps> = ({ quotes, columns = 3,
 export default QuoteMasonry;
 ```
 
+## react\RadarTimelineScrubber.tsx
+
+```tsx
+import React from "react";
+
+export interface RadarLegendBand {
+  label: string;
+  /** Any CSS color, e.g. "#7c3aed". */
+  color: string;
+}
+
+export interface RadarTimelineScrubberProps {
+  /** Frame labels in playback order, e.g. ["11:00", "11:15", …]. */
+  frames: string[];
+  /** Controlled frame index. */
+  index?: number;
+  playing?: boolean;
+  /** Selected look-ahead window, e.g. "1h" / "12h". */
+  range?: string;
+  ranges?: string[];
+  legend?: RadarLegendBand[];
+  className?: string;
+  onFrameChange?: (index: number) => void;
+  onTogglePlay?: () => void;
+  onRangeChange?: (range: string) => void;
+}
+
+const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+
+const DEFAULT_LEGEND: RadarLegendBand[] = [
+  { label: "Extreme", color: "#7c3aed" },
+  { label: "Heavy", color: "#6366f1" },
+  { label: "Moderate", color: "#38bdf8" },
+  { label: "Light", color: "#a7f3d0" },
+];
+
+/**
+ * RadarTimelineScrubber - precipitation radar playback panel: play toggle,
+ * frame label, clickable tick track, look-ahead range switch and colour legend.
+ */
+export const RadarTimelineScrubber: React.FC<RadarTimelineScrubberProps> = ({
+  frames,
+  index = 0,
+  playing = false,
+  range,
+  ranges = ["1h", "12h"],
+  legend = DEFAULT_LEGEND,
+  className = "",
+  onFrameChange,
+  onTogglePlay,
+  onRangeChange,
+}) => {
+  if (!frames.length) return null;
+
+  const active = clamp(Math.round(index), 0, frames.length - 1);
+  const activeRange = range ?? ranges[0];
+
+  const handleTrack = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!onFrameChange) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    const ratio = clamp((event.clientX - rect.left) / width, 0, 1);
+    onFrameChange(Math.round(ratio * (frames.length - 1)));
+  };
+
+  return (
+    <section
+      data-radar-timeline
+      className={`rounded-2xl border border-zinc-700/60 bg-zinc-900/95 p-3.5 text-white shadow-xl backdrop-blur ${className}`}
+    >
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          data-radar-play
+          aria-label={playing ? "Pause radar playback" : "Play radar playback"}
+          aria-pressed={playing}
+          onClick={onTogglePlay}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-zinc-900 transition-transform hover:scale-105 active:scale-95"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
+            <path d={playing ? "M8 5h3v14H8zM13 5h3v14h-3z" : "M8 5v14l11-7z"} />
+          </svg>
+        </button>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p data-radar-frame-label className="text-[12px] font-semibold tabular-nums">
+              {frames[active]}
+            </p>
+            <p className="text-[10px] tabular-nums text-white/45">
+              {active + 1}/{frames.length}
+            </p>
+          </div>
+
+          <div
+            data-radar-track
+            role="slider"
+            aria-label="Radar frame"
+            aria-valuemin={0}
+            aria-valuemax={frames.length - 1}
+            aria-valuenow={active}
+            tabIndex={0}
+            onClick={handleTrack}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight") onFrameChange?.(clamp(active + 1, 0, frames.length - 1));
+              if (event.key === "ArrowLeft") onFrameChange?.(clamp(active - 1, 0, frames.length - 1));
+            }}
+            className="relative mt-2 cursor-pointer py-1.5"
+          >
+            <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white/20" />
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-sky-400"
+              style={{ width: `${(active / Math.max(1, frames.length - 1)) * 100}%` }}
+            />
+            <span aria-hidden="true" className="relative flex items-center justify-between">
+              {frames.map((frame, tick) => (
+                <span
+                  key={`${frame}-${tick}`}
+                  data-radar-tick={tick}
+                  className={`h-1.5 w-1.5 rounded-full ${tick <= active ? "bg-sky-300" : "bg-white/40"}`}
+                />
+              ))}
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-zinc-900 bg-white shadow"
+              style={{ left: `${(active / Math.max(1, frames.length - 1)) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        <div data-radar-ranges role="group" aria-label="Look-ahead window" className="flex shrink-0 rounded-full bg-white/10 p-0.5">
+          {ranges.map((option) => {
+            const on = option === activeRange;
+            return (
+              <button
+                key={option}
+                type="button"
+                data-radar-range={option}
+                aria-pressed={on}
+                onClick={() => onRangeChange?.(option)}
+                className={`rounded-full px-2 py-1 text-[10px] font-semibold transition-colors ${
+                  on ? "bg-white text-zinc-900" : "text-white/60 hover:text-white"
+                }`}
+              >
+                {option}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div data-radar-legend className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-2">
+        {legend.map((band) => (
+          <span key={band.label} className="inline-flex items-center gap-1 text-[9px] text-white/60">
+            <span aria-hidden="true" className="h-1.5 w-4 rounded-full" style={{ backgroundColor: band.color }} />
+            {band.label}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+export default RadarTimelineScrubber;
+```
+
 ## react\RankList.tsx
 
 ```tsx
@@ -25569,6 +26214,248 @@ export const ResourceList: React.FC<ResourceListProps> = ({
 };
 
 export default ResourceList;
+```
+
+## react\ReviewPhotoGallery.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface ReviewPhoto {
+  id?: string;
+  url: string;
+  alt?: string;
+}
+
+export interface ReviewPhotoItem {
+  id: string;
+  author: string;
+  date: string;
+  rating: number;
+  body: string;
+  photos?: ReviewPhoto[];
+  helpful?: number;
+  verified?: boolean;
+}
+
+export interface ReviewPhotoGalleryProps {
+  reviews: ReviewPhotoItem[];
+  /** Average rating; derived from `reviews` when omitted. */
+  rating?: number;
+  /** Total review count; defaults to `reviews.length`. */
+  count?: number;
+  /** 5→1 star buckets; derived from `reviews` when omitted. */
+  distribution?: { stars: number; count: number }[];
+  heading?: string;
+  /** Controlled star filter (1–5), `null` for all. */
+  filter?: number | null;
+  className?: string;
+  onFilterChange?: (stars: number | null) => void;
+  onPhotoClick?: (review: ReviewPhotoItem, index: number) => void;
+  onHelpful?: (review: ReviewPhotoItem) => void;
+}
+
+const STAR_TIERS = [5, 4, 3, 2, 1];
+
+const initialOf = (name: string): string => (name.trim().charAt(0) || "?").toUpperCase();
+
+const Stars = ({ value, size = 13 }: { value: number; size?: number }) => {
+  const filled = Math.round(value);
+  return (
+    <span className="inline-flex items-center gap-0.5 text-amber-500" aria-hidden="true">
+      {STAR_TIERS.slice().reverse().map((star) => (
+        <UiIcon
+          key={star}
+          name="star"
+          size={size}
+          fill={star <= filled ? "currentColor" : "none"}
+          className={star <= filled ? "text-amber-500" : "text-zinc-300 dark:text-zinc-600"}
+        />
+      ))}
+    </span>
+  );
+};
+
+/**
+ * ReviewPhotoGallery - rating summary with a 5→1 star histogram and review
+ * cards carrying user photos, verified badges and helpful votes.
+ */
+export const ReviewPhotoGallery: React.FC<ReviewPhotoGalleryProps> = ({
+  reviews,
+  rating,
+  count,
+  distribution,
+  heading = "Customer reviews",
+  filter = null,
+  className = "",
+  onFilterChange,
+  onPhotoClick,
+  onHelpful,
+}) => {
+  const buckets =
+    distribution ??
+    STAR_TIERS.map((stars) => ({
+      stars,
+      count: reviews.filter((review) => Math.round(review.rating) === stars).length,
+    }));
+  const total = count ?? reviews.length;
+  const average = typeof rating === "number"
+    ? rating
+    : reviews.length
+      ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+      : 0;
+  const maxBucket = Math.max(1, ...buckets.map((bucket) => bucket.count));
+  const visible = reviews.filter((review) => filter === null || Math.round(review.rating) === filter);
+
+  return (
+    <section
+      data-review-gallery
+      className={`rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      <header className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h3 data-review-heading className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            {heading}
+          </h3>
+          <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+            {total} review{total === 1 ? "" : "s"} · {visible.length} shown
+          </p>
+        </div>
+        {filter !== null ? (
+          <button
+            type="button"
+            data-review-clear
+            onClick={() => onFilterChange?.(null)}
+            className="inline-flex items-center gap-1 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            <UiIcon name="x" size={12} />
+            Clear {filter}★
+          </button>
+        ) : null}
+      </header>
+
+      <div data-review-summary className="mt-4 grid gap-5 sm:grid-cols-[130px_minmax(0,1fr)] sm:items-center">
+        <div className="flex items-baseline gap-2 sm:block sm:text-center">
+          <p data-review-average className="text-4xl font-bold leading-none tracking-tight text-zinc-900 dark:text-zinc-50">
+            {average.toFixed(1)}
+          </p>
+          <div className="mt-1 flex items-center gap-1.5 sm:justify-center">
+            <Stars value={average} size={14} />
+            <span className="text-[11px] text-zinc-400 dark:text-zinc-500">out of 5</span>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          {buckets.map((bucket) => {
+            const active = filter === bucket.stars;
+            const pct = Math.round((bucket.count / Math.max(1, total)) * 100);
+            return (
+              <button
+                key={bucket.stars}
+                type="button"
+                data-review-dist-row={bucket.stars}
+                aria-pressed={active}
+                onClick={() => onFilterChange?.(active ? null : bucket.stars)}
+                className={`flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors ${
+                  active ? "bg-amber-50 dark:bg-amber-950/30" : "hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                }`}
+              >
+                <span className="w-8 shrink-0 text-[11px] font-medium tabular-nums text-zinc-600 dark:text-zinc-300">
+                  {bucket.stars}★
+                </span>
+                <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                  <span
+                    data-review-bar={bucket.stars}
+                    className="block h-full rounded-full bg-amber-400"
+                    style={{ width: `${Math.max(bucket.count ? 4 : 0, Math.round((bucket.count / maxBucket) * 100))}%` }}
+                  />
+                </span>
+                <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
+                  {pct}%
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div data-review-list className="mt-5 space-y-3">
+        {visible.length === 0 ? (
+          <p data-review-empty className="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-[12px] text-zinc-400 dark:border-zinc-700 dark:text-zinc-500">
+            No reviews match this rating yet.
+          </p>
+        ) : (
+          visible.map((review) => (
+            <article
+              key={review.id}
+              data-review-card={review.id}
+              className="rounded-xl border border-zinc-100 p-3.5 dark:border-zinc-800"
+            >
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[12px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                >
+                  {initialOf(review.author)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 truncate text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">
+                    {review.author}
+                    {review.verified ? (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-medium text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                        <UiIcon name="check" size={9} />
+                        Verified
+                      </span>
+                    ) : null}
+                  </p>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <Stars value={review.rating} size={11} />
+                    <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{review.date}</span>
+                  </div>
+                </div>
+              </div>
+
+              <p data-review-body className="mt-2 text-[12px] leading-5 text-zinc-600 dark:text-zinc-300">
+                {review.body}
+              </p>
+
+              {review.photos?.length ? (
+                <div data-review-photos className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
+                  {review.photos.map((photo, index) => (
+                    <button
+                      key={photo.id ?? `${review.id}-${index}`}
+                      type="button"
+                      data-review-photo={index}
+                      onClick={() => onPhotoClick?.(review, index)}
+                      className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-100 ring-1 ring-zinc-200 transition-transform hover:-translate-y-0.5 dark:bg-zinc-800 dark:ring-zinc-700"
+                    >
+                      <img src={photo.url} alt={photo.alt ?? `${review.author} photo ${index + 1}`} className="h-full w-full object-cover" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="mt-2.5 flex items-center justify-end">
+                <button
+                  type="button"
+                  data-review-helpful={review.id}
+                  onClick={() => onHelpful?.(review)}
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                >
+                  <UiIcon name="thumbs-up" size={12} />
+                  Helpful{typeof review.helpful === "number" ? ` · ${review.helpful}` : ""}
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
+  );
+};
+
+export default ReviewPhotoGallery;
 ```
 
 ## react\RichToolbar.tsx
@@ -30029,6 +30916,136 @@ export default function StockPhotoPicker({
     </div>
   );
 }
+```
+
+## react\StoriesRail.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface StoryItem {
+  id: string;
+  name: string;
+  avatar?: string;
+  seen?: boolean;
+  live?: boolean;
+}
+
+export interface StoriesRailProps {
+  items: StoryItem[];
+  heading?: string;
+  addLabel?: string;
+  showAdd?: boolean;
+  className?: string;
+  onSelect?: (item: StoryItem) => void;
+  onAdd?: () => void;
+}
+
+const initialsOf = (name: string): string =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase() || "?";
+
+/**
+ * StoriesRail - horizontally scrolling story avatars with unseen gradient
+ * rings, seen muted rings, live badges and a leading "your story" add tile.
+ */
+export const StoriesRail: React.FC<StoriesRailProps> = ({
+  items,
+  heading = "Stories",
+  addLabel = "Your story",
+  showAdd = true,
+  className = "",
+  onSelect,
+  onAdd,
+}) => {
+  if (!items.length && !showAdd) return null;
+
+  return (
+    <section data-stories-rail className={`min-w-0 ${className}`}>
+      {heading ? (
+        <h3 data-stories-heading className="px-0.5 text-[12px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          {heading}
+        </h3>
+      ) : null}
+
+      <div className="mt-2 flex gap-3 overflow-x-auto pb-1">
+        {showAdd ? (
+          <button
+            type="button"
+            data-story-add
+            onClick={onAdd}
+            className="group flex w-16 shrink-0 flex-col items-center gap-1.5"
+          >
+            <span className="relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-zinc-300 text-zinc-400 transition-colors group-hover:border-zinc-400 group-hover:text-zinc-600 dark:border-zinc-700 dark:text-zinc-500">
+              <UiIcon name="plus" size={18} />
+            </span>
+            <span className="w-16 truncate text-center text-[10px] text-zinc-500 dark:text-zinc-400">{addLabel}</span>
+          </button>
+        ) : null}
+
+        {items.map((item) => {
+          const unseen = !item.seen;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-story-item={item.id}
+              data-story-seen={item.seen ? "true" : "false"}
+              onClick={() => onSelect?.(item)}
+              className="group flex w-16 shrink-0 flex-col items-center gap-1.5"
+            >
+              <span
+                data-story-ring
+                className={`relative flex h-14 w-14 items-center justify-center rounded-full p-[2.5px] ${
+                  unseen
+                    ? "bg-gradient-to-tr from-fuchsia-500 via-rose-500 to-amber-400"
+                    : "bg-zinc-200 dark:bg-zinc-700"
+                }`}
+              >
+                <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white p-[2px] dark:bg-zinc-950">
+                  {item.avatar ? (
+                    <img src={item.avatar} alt="" className="h-full w-full rounded-full object-cover" loading="lazy" />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-full w-full items-center justify-center rounded-full text-[12px] font-semibold ${
+                        unseen
+                          ? "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                          : "bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"
+                      }`}
+                    >
+                      {initialsOf(item.name)}
+                    </span>
+                  )}
+                </span>
+                {item.live ? (
+                  <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 rounded-full bg-rose-600 px-1.5 py-[1px] text-[8px] font-bold uppercase tracking-wide text-white ring-2 ring-white dark:ring-zinc-950">
+                    Live
+                  </span>
+                ) : null}
+              </span>
+              <span
+                className={`w-16 truncate text-center text-[10px] ${
+                  unseen ? "font-medium text-zinc-700 dark:text-zinc-200" : "text-zinc-400 dark:text-zinc-500"
+                }`}
+              >
+                {item.name}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
+export default StoriesRail;
 ```
 
 ## react\StreamMarkdown.tsx
@@ -49746,6 +50763,116 @@ const pending = props.items.filter((i) => (i.verdict ?? 'pending') === 'pending'
 </template>
 ```
 
+## vue\HabitStreakGrid.vue
+
+```vue
+<template>
+  <section
+    v-if="cells.length"
+    data-habit-grid
+    class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950"
+    :class="className"
+  >
+    <header class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 data-habit-label class="text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{{ label }}</h3>
+        <p class="text-[10px] text-zinc-400 dark:text-zinc-500">{{ cells.length }} days tracked</p>
+      </div>
+      <span
+        v-if="typeof streak === 'number' && streak > 0"
+        :data-habit-streak="streak"
+        class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold tabular-nums text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+      >
+        <UiIcon name="zap" :size="11" />
+        {{ streak }}-day streak
+      </span>
+    </header>
+
+    <div class="mt-3 flex gap-1.5">
+      <div
+        aria-hidden="true"
+        class="grid shrink-0 gap-[3px] text-[8px] leading-[12px] text-zinc-400 dark:text-zinc-500"
+        :style="{ gridTemplateRows: 'repeat(7, 12px)' }"
+      >
+        <span v-for="(day, index) in weekdays" :key="day + '-' + index" class="h-3">{{ day }}</span>
+      </div>
+
+      <div
+        data-habit-cells
+        class="grid gap-[3px]"
+        :style="{ gridTemplateRows: 'repeat(7, 12px)', gridAutoFlow: 'column' }"
+      >
+        <button
+          v-for="cell in cells"
+          :key="cell.date"
+          type="button"
+          :data-habit-cell="cell.date"
+          :data-habit-level="levelOf(cell)"
+          :title="cell.date + (cell.note ? ' · ' + cell.note : '')"
+          :aria-label="cell.date + ': level ' + levelOf(cell) + ' of 4'"
+          class="h-3 w-3 rounded-[3px] transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          :class="LEVEL_CLASS[levelOf(cell)]"
+          @click="emit('cell-click', cell)"
+        />
+      </div>
+    </div>
+
+    <footer class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+      <span v-if="legend" data-habit-legend class="inline-flex items-center gap-1 text-[9px] text-zinc-400 dark:text-zinc-500">
+        Less
+        <span v-for="(tone, index) in LEVEL_CLASS" :key="index" aria-hidden="true" class="h-2.5 w-2.5 rounded-[2px]" :class="tone" />
+        More
+      </span>
+      <span v-else />
+      <span v-if="typeof best === 'number'" data-habit-best class="text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">
+        Best {{ best }} days
+      </span>
+    </footer>
+  </section>
+</template>
+
+<script setup lang="ts">
+import UiIcon from './UiIcon.vue';
+
+interface HabitCell {
+  date: string;
+  level: number;
+  note?: string;
+}
+
+withDefaults(
+  defineProps<{
+    cells: HabitCell[];
+    label?: string;
+    streak?: number;
+    best?: number;
+    weekdays?: string[];
+    legend?: boolean;
+    className?: string;
+  }>(),
+  {
+    label: 'Daily habit',
+    weekdays: () => ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'],
+    legend: true,
+    className: '',
+  },
+);
+
+const emit = defineEmits<{ (e: 'cell-click', cell: HabitCell): void }>();
+
+const LEVEL_CLASS = [
+  'bg-zinc-100 dark:bg-zinc-800',
+  'bg-emerald-200 dark:bg-emerald-950',
+  'bg-emerald-300 dark:bg-emerald-800',
+  'bg-emerald-500 dark:bg-emerald-600',
+  'bg-emerald-700 dark:bg-emerald-400',
+];
+
+const levelOf = (cell: HabitCell) =>
+  Math.max(0, Math.min(4, Math.round(Number.isFinite(cell.level) ? cell.level : 0)));
+</script>
+```
+
 ## vue\HealthDonutStats.vue
 
 ```vue
@@ -52021,6 +53148,138 @@ const list = computed(() => (Array.isArray(props.logos) ? props.logos : []));
 </template>
 ```
 
+## vue\LyricsSyncView.vue
+
+```vue
+<template>
+  <section
+    v-if="lines.length"
+    data-lyrics-view
+    class="grid gap-5 rounded-2xl border border-zinc-200 bg-gradient-to-br from-zinc-950 via-zinc-900 to-indigo-950 p-5 text-white sm:grid-cols-[190px_minmax(0,1fr)]"
+    :class="className"
+  >
+    <div class="min-w-0">
+      <div
+        data-lyrics-cover
+        class="relative aspect-square w-full overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-400 shadow-lg"
+      >
+        <img v-if="cover" :src="cover" :alt="title + ' cover'" class="h-full w-full object-cover" loading="lazy" />
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          :stroke-width="1.4"
+          aria-hidden="true"
+          class="absolute inset-0 m-auto h-16 w-16 text-white/70"
+        >
+          <path d="M9 18V6l10-2v12" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="6.5" cy="18" r="2.5" />
+          <circle cx="16.5" cy="16" r="2.5" />
+        </svg>
+      </div>
+      <div class="mt-3">
+        <p data-lyrics-title class="truncate text-sm font-semibold">{{ title }}</p>
+        <p data-lyrics-artist class="truncate text-[11px] text-white/60">{{ artist }}</p>
+      </div>
+      <div class="mt-3 flex items-center justify-between text-[10px] tabular-nums text-white/50">
+        <span data-lyrics-elapsed>{{ mmss(elapsed) }}</span>
+        <span data-lyrics-duration>{{ mmss(total) }}</span>
+      </div>
+      <div aria-hidden="true" class="mt-1 h-1 overflow-hidden rounded-full bg-white/15">
+        <span data-lyrics-progress class="block h-full rounded-full bg-white/80" :style="{ width: progress + '%' }" />
+      </div>
+    </div>
+
+    <div class="relative min-w-0">
+      <ol data-lyrics-lines class="max-h-[300px] space-y-1 overflow-y-auto pr-1">
+        <li v-for="(line, index) in lines" :key="line.time + '-' + index">
+          <button
+            type="button"
+            :data-lyrics-line="index"
+            :data-lyrics-active="index === active ? 'true' : undefined"
+            :aria-current="index === active ? 'true' : undefined"
+            class="flex w-full items-baseline gap-3 rounded-lg px-2 py-1.5 text-left transition-colors"
+            :class="lineClass(index)"
+            @click="emit('seek', line.time, index)"
+          >
+            <span class="w-8 shrink-0 text-[9px] tabular-nums" :class="index === active ? 'text-white/60' : 'text-white/25'">
+              {{ mmss(line.time) }}
+            </span>
+            <span class="min-w-0 text-[13px] leading-6" :class="index === active ? 'font-semibold' : 'font-normal'">
+              {{ line.text }}
+            </span>
+            <UiIcon v-if="index === active" name="mic" :size="12" class="ml-auto shrink-0 text-white/60" />
+          </button>
+        </li>
+      </ol>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import UiIcon from './UiIcon.vue';
+
+interface LyricLine {
+  time: number;
+  text: string;
+}
+
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    artist: string;
+    lines: LyricLine[];
+    cover?: string;
+    activeIndex?: number;
+    time?: number;
+    duration?: number;
+    className?: string;
+  }>(),
+  {
+    cover: '',
+    time: 0,
+    className: '',
+  },
+);
+
+const emit = defineEmits<{ (e: 'seek', time: number, index: number): void }>();
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+const mmss = (seconds: number) => {
+  const totalSeconds = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  return Math.floor(totalSeconds / 60) + ':' + String(totalSeconds % 60).padStart(2, '0');
+};
+
+const active = computed(() => {
+  if (typeof props.activeIndex === 'number') {
+    return clamp(Math.round(props.activeIndex), 0, Math.max(0, props.lines.length - 1));
+  }
+  return props.lines.reduce((last, line, index) => (line.time <= props.time ? index : last), 0);
+});
+
+const total = computed(() =>
+  props.duration && props.duration > 0 ? props.duration : props.lines[props.lines.length - 1]?.time ?? 0,
+);
+
+const elapsed = computed(() =>
+  typeof props.activeIndex === 'number' ? props.lines[active.value]?.time ?? 0 : clamp(props.time, 0, total.value),
+);
+
+const progress = computed(() =>
+  total.value > 0 ? clamp((elapsed.value / total.value) * 100, 0, 100) : 0,
+);
+
+const lineClass = (index: number) => {
+  if (index === active.value) return 'bg-white/10 text-white';
+  if (index < active.value) return 'text-white/45 hover:bg-white/5';
+  return 'text-white/30 hover:bg-white/5 hover:text-white/60';
+};
+</script>
+```
+
 ## vue\MapActivityList.vue
 
 ```vue
@@ -54151,6 +55410,220 @@ const onCell = (ev: NotificationPrefEvent, col: NotificationPrefColumn, target: 
     </table>
   </div>
 </template>
+```
+
+## vue\NowPlayingBar.vue
+
+```vue
+<template>
+  <div
+    data-now-playing
+    class="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-2.5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+    :class="className"
+  >
+    <div
+      data-now-playing-artwork
+      class="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-400"
+    >
+      <img v-if="artwork" :src="artwork" alt="" class="h-full w-full object-cover" loading="lazy" />
+      <svg
+        v-else
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        :stroke-width="1.6"
+        aria-hidden="true"
+        class="h-6 w-6 text-white/80"
+      >
+        <path d="M9 18V6l10-2v12" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="6.5" cy="18" r="2.5" />
+        <circle cx="16.5" cy="16" r="2.5" />
+      </svg>
+      <span v-if="playing" aria-hidden="true" class="absolute bottom-1 right-1 flex gap-[2px]">
+        <span class="h-2 w-[2px] animate-pulse rounded-full bg-white/90" />
+        <span class="h-3 w-[2px] animate-pulse rounded-full bg-white/70" />
+        <span class="h-1.5 w-[2px] animate-pulse rounded-full bg-white/50" />
+      </span>
+    </div>
+
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2">
+        <p data-now-playing-title class="truncate text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">{{ title }}</p>
+        <button
+          type="button"
+          data-now-playing-like
+          :aria-label="liked ? 'Remove from favourites' : 'Add to favourites'"
+          :aria-pressed="liked"
+          class="shrink-0 rounded-full p-1 transition-colors"
+          :class="liked ? 'text-rose-500' : 'text-zinc-300 hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400'"
+          @click="emit('like')"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            :fill="liked ? 'currentColor' : 'none'"
+            stroke="currentColor"
+            :stroke-width="1.8"
+            aria-hidden="true"
+            class="h-3.5 w-3.5"
+          >
+            <path
+              d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8Z"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <p data-now-playing-artist class="truncate text-[10px] text-zinc-500 dark:text-zinc-400">{{ artist }}</p>
+
+      <div class="mt-1 flex items-center gap-2">
+        <span data-now-playing-elapsed class="w-7 shrink-0 text-right text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">
+          {{ mmss(current) }}
+        </span>
+        <div
+          data-now-playing-track
+          role="slider"
+          aria-label="Seek"
+          :aria-valuemin="0"
+          :aria-valuemax="Math.round(safeDuration)"
+          :aria-valuenow="Math.round(current)"
+          tabindex="0"
+          class="group relative flex-1 cursor-pointer py-1.5"
+          @click="seekFromEvent"
+          @keydown="seekFromKey"
+        >
+          <span aria-hidden="true" class="block h-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+            <span
+              data-now-playing-progress
+              class="block h-full rounded-full bg-zinc-900 dark:bg-zinc-100"
+              :style="{ width: ratio * 100 + '%' }"
+            />
+          </span>
+          <span
+            aria-hidden="true"
+            class="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-zinc-900 opacity-0 transition-opacity group-hover:opacity-100 dark:bg-zinc-100"
+            :style="{ left: ratio * 100 + '%' }"
+          />
+        </div>
+        <span data-now-playing-duration class="w-7 shrink-0 text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">
+          {{ mmss(safeDuration) }}
+        </span>
+      </div>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-0.5">
+      <button
+        type="button"
+        data-now-playing-action="previous"
+        aria-label="Previous"
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        @click="emit('prev')"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4">
+          <path d="M19 20 9 12l10-8v16ZM5 4v16" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        :data-now-playing-action="playing ? 'pause' : 'play'"
+        :aria-label="playing ? 'Pause' : 'Play'"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white transition-transform hover:scale-105 active:scale-95 dark:bg-zinc-100 dark:text-zinc-900"
+        @click="emit('toggle-play')"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-5 w-5">
+          <path :d="playing ? 'M8 5h3v14H8zM13 5h3v14h-3z' : 'M8 5v14l11-7z'" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-now-playing-action="next"
+        aria-label="Next"
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        @click="emit('next')"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4">
+          <path d="M5 4l10 8-10 8V4Zm14 0v16" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-now-playing-queue
+        aria-label="Open play queue"
+        class="relative ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        @click="emit('queue')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" :stroke-width="1.8" aria-hidden="true" class="h-4 w-4">
+          <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" />
+        </svg>
+        <span
+          v-if="queueCount && queueCount > 0"
+          class="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[8px] font-semibold text-white"
+        >
+          {{ queueCount > 99 ? '99+' : queueCount }}
+        </span>
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    artist: string;
+    artwork?: string;
+    playing?: boolean;
+    position?: number;
+    duration?: number;
+    liked?: boolean;
+    queueCount?: number;
+    className?: string;
+  }>(),
+  {
+    artwork: '',
+    playing: false,
+    position: 0,
+    duration: 0,
+    liked: false,
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'toggle-play'): void;
+  (e: 'prev'): void;
+  (e: 'next'): void;
+  (e: 'seek', ratio: number): void;
+  (e: 'like'): void;
+  (e: 'queue'): void;
+}>();
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+const mmss = (seconds: number) => {
+  const totalSeconds = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  return Math.floor(totalSeconds / 60) + ':' + String(totalSeconds % 60).padStart(2, '0');
+};
+
+const safeDuration = computed(() => (props.duration > 0 ? props.duration : 0));
+const current = computed(() => clamp(props.position, 0, safeDuration.value || props.position));
+const ratio = computed(() => (safeDuration.value > 0 ? clamp(current.value / safeDuration.value, 0, 1) : 0));
+
+const seekFromEvent = (event: MouseEvent) => {
+  if (safeDuration.value <= 0) return;
+  const target = event.currentTarget as HTMLElement;
+  const rect = target.getBoundingClientRect();
+  const width = Math.max(1, rect.width);
+  emit('seek', clamp((event.clientX - rect.left) / width, 0, 1));
+};
+
+const seekFromKey = (event: KeyboardEvent) => {
+  if (safeDuration.value <= 0) return;
+  if (event.key === 'ArrowRight') emit('seek', clamp(ratio.value + 0.05, 0, 1));
+  if (event.key === 'ArrowLeft') emit('seek', clamp(ratio.value - 0.05, 0, 1));
+};
+</script>
 ```
 
 ## vue\OnboardingChecklist.vue
@@ -58529,6 +60002,161 @@ withDefaults(
 </script>
 ```
 
+## vue\RadarTimelineScrubber.vue
+
+```vue
+<template>
+  <section
+    v-if="frames.length"
+    data-radar-timeline
+    class="rounded-2xl border border-zinc-700/60 bg-zinc-900/95 p-3.5 text-white shadow-xl backdrop-blur"
+    :class="className"
+  >
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        data-radar-play
+        :aria-label="playing ? 'Pause radar playback' : 'Play radar playback'"
+        :aria-pressed="playing"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-zinc-900 transition-transform hover:scale-105 active:scale-95"
+        @click="emit('toggle-play')"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4">
+          <path :d="playing ? 'M8 5h3v14H8zM13 5h3v14h-3z' : 'M8 5v14l11-7z'" />
+        </svg>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <div class="flex items-baseline justify-between gap-2">
+          <p data-radar-frame-label class="text-[12px] font-semibold tabular-nums">{{ frames[active] }}</p>
+          <p class="text-[10px] tabular-nums text-white/45">{{ active + 1 }}/{{ frames.length }}</p>
+        </div>
+
+        <div
+          data-radar-track
+          role="slider"
+          aria-label="Radar frame"
+          :aria-valuemin="0"
+          :aria-valuemax="frames.length - 1"
+          :aria-valuenow="active"
+          tabindex="0"
+          class="relative mt-2 cursor-pointer py-1.5"
+          @click="frameFromEvent"
+          @keydown="frameFromKey"
+        >
+          <span aria-hidden="true" class="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white/20" />
+          <span
+            aria-hidden="true"
+            class="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-sky-400"
+            :style="{ width: trackPct + '%' }"
+          />
+          <span aria-hidden="true" class="relative flex items-center justify-between">
+            <span
+              v-for="(frame, tick) in frames"
+              :key="frame + '-' + tick"
+              :data-radar-tick="tick"
+              class="h-1.5 w-1.5 rounded-full"
+              :class="tick <= active ? 'bg-sky-300' : 'bg-white/40'"
+            />
+          </span>
+          <span
+            aria-hidden="true"
+            class="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-zinc-900 bg-white shadow"
+            :style="{ left: trackPct + '%' }"
+          />
+        </div>
+      </div>
+
+      <div
+        data-radar-ranges
+        role="group"
+        aria-label="Look-ahead window"
+        class="flex shrink-0 rounded-full bg-white/10 p-0.5"
+      >
+        <button
+          v-for="option in ranges"
+          :key="option"
+          type="button"
+          :data-radar-range="option"
+          :aria-pressed="option === activeRange"
+          class="rounded-full px-2 py-1 text-[10px] font-semibold transition-colors"
+          :class="option === activeRange ? 'bg-white text-zinc-900' : 'text-white/60 hover:text-white'"
+          @click="emit('range-change', option)"
+        >
+          {{ option }}
+        </button>
+      </div>
+    </div>
+
+    <div data-radar-legend class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-2">
+      <span v-for="band in legend" :key="band.label" class="inline-flex items-center gap-1 text-[9px] text-white/60">
+        <span aria-hidden="true" class="h-1.5 w-4 rounded-full" :style="{ backgroundColor: band.color }" />
+        {{ band.label }}
+      </span>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+
+interface RadarLegendBand {
+  label: string;
+  color: string;
+}
+
+const props = withDefaults(
+  defineProps<{
+    frames: string[];
+    index?: number;
+    playing?: boolean;
+    range?: string;
+    ranges?: string[];
+    legend?: RadarLegendBand[];
+    className?: string;
+  }>(),
+  {
+    index: 0,
+    playing: false,
+    range: '',
+    ranges: () => ['1h', '12h'],
+    legend: () => [
+      { label: 'Extreme', color: '#7c3aed' },
+      { label: 'Heavy', color: '#6366f1' },
+      { label: 'Moderate', color: '#38bdf8' },
+      { label: 'Light', color: '#a7f3d0' },
+    ],
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'frame-change', index: number): void;
+  (e: 'toggle-play'): void;
+  (e: 'range-change', range: string): void;
+}>();
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+const active = computed(() => clamp(Math.round(props.index), 0, Math.max(0, props.frames.length - 1)));
+const activeRange = computed(() => props.range || props.ranges[0] || '');
+const trackPct = computed(() => (active.value / Math.max(1, props.frames.length - 1)) * 100);
+
+const frameFromEvent = (event: MouseEvent) => {
+  const target = event.currentTarget as HTMLElement;
+  const rect = target.getBoundingClientRect();
+  const width = Math.max(1, rect.width);
+  const ratio = clamp((event.clientX - rect.left) / width, 0, 1);
+  emit('frame-change', Math.round(ratio * (props.frames.length - 1)));
+};
+
+const frameFromKey = (event: KeyboardEvent) => {
+  if (event.key === 'ArrowRight') emit('frame-change', clamp(active.value + 1, 0, props.frames.length - 1));
+  if (event.key === 'ArrowLeft') emit('frame-change', clamp(active.value - 1, 0, props.frames.length - 1));
+};
+</script>
+```
+
 ## vue\RankList.vue
 
 ```vue
@@ -58725,6 +60353,241 @@ const handleKeydown = (event: KeyboardEvent, item: ResourceItem, index: number) 
     handleSelect(item, index);
   }
 };
+</script>
+```
+
+## vue\ReviewPhotoGallery.vue
+
+```vue
+<template>
+  <section
+    data-review-gallery
+    class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+    :class="className"
+  >
+    <header class="flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <h3 data-review-heading class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          {{ heading }}
+        </h3>
+        <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          {{ total }} review{{ total === 1 ? '' : 's' }} · {{ visible.length }} shown
+        </p>
+      </div>
+      <button
+        v-if="filter !== null"
+        type="button"
+        data-review-clear
+        class="inline-flex items-center gap-1 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        @click="emit('filter-change', null)"
+      >
+        <UiIcon name="x" :size="12" />
+        Clear {{ filter }}★
+      </button>
+    </header>
+
+    <div data-review-summary class="mt-4 grid gap-5 sm:grid-cols-[130px_minmax(0,1fr)] sm:items-center">
+      <div class="flex items-baseline gap-2 sm:block sm:text-center">
+        <p data-review-average class="text-4xl font-bold leading-none tracking-tight text-zinc-900 dark:text-zinc-50">
+          {{ average.toFixed(1) }}
+        </p>
+        <div class="mt-1 flex items-center gap-1.5 sm:justify-center">
+          <Stars :value="average" :size="14" />
+          <span class="text-[11px] text-zinc-400 dark:text-zinc-500">out of 5</span>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <button
+          v-for="bucket in buckets"
+          :key="bucket.stars"
+          type="button"
+          :data-review-dist-row="bucket.stars"
+          :aria-pressed="filter === bucket.stars"
+          class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors"
+          :class="filter === bucket.stars ? 'bg-amber-50 dark:bg-amber-950/30' : 'hover:bg-zinc-50 dark:hover:bg-zinc-900'"
+          @click="emit('filter-change', filter === bucket.stars ? null : bucket.stars)"
+        >
+          <span class="w-8 shrink-0 text-[11px] font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{{ bucket.stars }}★</span>
+          <span aria-hidden="true" class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+            <span
+              :data-review-bar="bucket.stars"
+              class="block h-full rounded-full bg-amber-400"
+              :style="{ width: barWidth(bucket) + '%' }"
+            />
+          </span>
+          <span class="w-9 shrink-0 text-right text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">{{ bucketPct(bucket) }}%</span>
+        </button>
+      </div>
+    </div>
+
+    <div data-review-list class="mt-5 space-y-3">
+      <p
+        v-if="visible.length === 0"
+        data-review-empty
+        class="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-[12px] text-zinc-400 dark:border-zinc-700 dark:text-zinc-500"
+      >
+        No reviews match this rating yet.
+      </p>
+      <article
+        v-for="review in visible"
+        :key="review.id"
+        :data-review-card="review.id"
+        class="rounded-xl border border-zinc-100 p-3.5 dark:border-zinc-800"
+      >
+        <div class="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[12px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+          >
+            {{ initialOf(review.author) }}
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-1.5 truncate text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">
+              {{ review.author }}
+              <span
+                v-if="review.verified"
+                class="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-medium text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400"
+              >
+                <UiIcon name="check" :size="9" />
+                Verified
+              </span>
+            </p>
+            <div class="mt-0.5 flex items-center gap-2">
+              <Stars :value="review.rating" :size="11" />
+              <span class="text-[10px] text-zinc-400 dark:text-zinc-500">{{ review.date }}</span>
+            </div>
+          </div>
+        </div>
+
+        <p data-review-body class="mt-2 text-[12px] leading-5 text-zinc-600 dark:text-zinc-300">{{ review.body }}</p>
+
+        <div v-if="review.photos && review.photos.length" data-review-photos class="mt-2.5 flex gap-2 overflow-x-auto pb-1">
+          <button
+            v-for="(photo, index) in review.photos"
+            :key="photo.id ?? review.id + '-' + index"
+            type="button"
+            :data-review-photo="index"
+            class="group relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-100 ring-1 ring-zinc-200 transition-transform hover:-translate-y-0.5 dark:bg-zinc-800 dark:ring-zinc-700"
+            @click="emit('photo-click', review, index)"
+          >
+            <img
+              :src="photo.url"
+              :alt="photo.alt ?? review.author + ' photo ' + (index + 1)"
+              class="h-full w-full object-cover"
+              loading="lazy"
+            />
+          </button>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-end">
+          <button
+            type="button"
+            :data-review-helpful="review.id"
+            class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            @click="emit('helpful', review)"
+          >
+            <UiIcon name="thumbs-up" :size="12" />
+            Helpful{{ typeof review.helpful === 'number' ? ' · ' + review.helpful : '' }}
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, h } from 'vue';
+import UiIcon from './UiIcon.vue';
+
+interface ReviewPhoto {
+  id?: string;
+  url: string;
+  alt?: string;
+}
+
+interface ReviewPhotoItem {
+  id: string;
+  author: string;
+  date: string;
+  rating: number;
+  body: string;
+  photos?: ReviewPhoto[];
+  helpful?: number;
+  verified?: boolean;
+}
+
+const props = withDefaults(
+  defineProps<{
+    reviews: ReviewPhotoItem[];
+    rating?: number;
+    count?: number;
+    distribution?: { stars: number; count: number }[];
+    heading?: string;
+    filter?: number | null;
+    className?: string;
+  }>(),
+  {
+    heading: 'Customer reviews',
+    filter: null,
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'filter-change', stars: number | null): void;
+  (e: 'photo-click', review: ReviewPhotoItem, index: number): void;
+  (e: 'helpful', review: ReviewPhotoItem): void;
+}>();
+
+const STAR_TIERS = [5, 4, 3, 2, 1];
+
+const buckets = computed(
+  () =>
+    props.distribution ??
+    STAR_TIERS.map((stars) => ({
+      stars,
+      count: props.reviews.filter((review) => Math.round(review.rating) === stars).length,
+    })),
+);
+const total = computed(() => props.count ?? props.reviews.length);
+const average = computed(() =>
+  typeof props.rating === 'number'
+    ? props.rating
+    : props.reviews.length
+      ? props.reviews.reduce((sum, review) => sum + review.rating, 0) / props.reviews.length
+      : 0,
+);
+const maxBucket = computed(() => Math.max(1, ...buckets.value.map((bucket) => bucket.count)));
+const visible = computed(() =>
+  props.reviews.filter((review) => props.filter === null || Math.round(review.rating) === props.filter),
+);
+
+const initialOf = (name: string) => (name.trim().charAt(0) || '?').toUpperCase();
+const barWidth = (bucket: { count: number }) =>
+  Math.max(bucket.count ? 4 : 0, Math.round((bucket.count / maxBucket.value) * 100));
+const bucketPct = (bucket: { count: number }) => Math.round((bucket.count / Math.max(1, total.value)) * 100);
+
+const starStates = (value: number) => {
+  const filled = Math.round(value);
+  return [1, 2, 3, 4, 5].map((star) => star <= filled);
+};
+
+// Small star row used by both the summary and each review card.
+const Stars = (starProps: { value: number; size?: number }) =>
+  h(
+    'span',
+    { class: 'inline-flex items-center gap-0.5 text-amber-500', 'aria-hidden': 'true' },
+    starStates(starProps.value).map((on, index) =>
+      h(UiIcon, {
+        key: index,
+        name: 'star',
+        size: starProps.size ?? 13,
+        fill: on ? 'currentColor' : 'none',
+        class: on ? 'text-amber-500' : 'text-zinc-300 dark:text-zinc-600',
+      }),
+    ),
+  );
 </script>
 ```
 
@@ -62569,6 +64432,121 @@ const clearSearch = () => {
     </div>
   </div>
 </template>
+```
+
+## vue\StoriesRail.vue
+
+```vue
+<template>
+  <section v-if="items.length || showAdd" data-stories-rail class="min-w-0" :class="className">
+    <h3 v-if="heading" data-stories-heading class="px-0.5 text-[12px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+      {{ heading }}
+    </h3>
+
+    <div class="mt-2 flex gap-3 overflow-x-auto pb-1">
+      <button
+        v-if="showAdd"
+        type="button"
+        data-story-add
+        class="group flex w-16 shrink-0 flex-col items-center gap-1.5"
+        @click="emit('add')"
+      >
+        <span
+          class="relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-zinc-300 text-zinc-400 transition-colors group-hover:border-zinc-400 group-hover:text-zinc-600 dark:border-zinc-700 dark:text-zinc-500"
+        >
+          <UiIcon name="plus" :size="18" />
+        </span>
+        <span class="w-16 truncate text-center text-[10px] text-zinc-500 dark:text-zinc-400">{{ addLabel }}</span>
+      </button>
+
+      <button
+        v-for="item in items"
+        :key="item.id"
+        type="button"
+        :data-story-item="item.id"
+        :data-story-seen="item.seen ? 'true' : 'false'"
+        class="group flex w-16 shrink-0 flex-col items-center gap-1.5"
+        @click="emit('select', item)"
+      >
+        <span
+          data-story-ring
+          class="relative flex h-14 w-14 items-center justify-center rounded-full p-[2.5px]"
+          :class="item.seen ? 'bg-zinc-200 dark:bg-zinc-700' : 'bg-gradient-to-tr from-fuchsia-500 via-rose-500 to-amber-400'"
+        >
+          <span class="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white p-[2px] dark:bg-zinc-950">
+            <img v-if="item.avatar" :src="item.avatar" alt="" class="h-full w-full rounded-full object-cover" loading="lazy" />
+            <span
+              v-else
+              aria-hidden="true"
+              class="flex h-full w-full items-center justify-center rounded-full text-[12px] font-semibold"
+              :class="
+                item.seen
+                  ? 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500'
+                  : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+              "
+            >
+              {{ initialsOf(item.name) }}
+            </span>
+          </span>
+          <span
+            v-if="item.live"
+            class="absolute -bottom-0.5 left-1/2 -translate-x-1/2 rounded-full bg-rose-600 px-1.5 py-[1px] text-[8px] font-bold uppercase tracking-wide text-white ring-2 ring-white dark:ring-zinc-950"
+          >
+            Live
+          </span>
+        </span>
+        <span
+          class="w-16 truncate text-center text-[10px]"
+          :class="item.seen ? 'text-zinc-400 dark:text-zinc-500' : 'font-medium text-zinc-700 dark:text-zinc-200'"
+        >
+          {{ item.name }}
+        </span>
+      </button>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import UiIcon from './UiIcon.vue';
+
+export interface StoryItem {
+  id: string;
+  name: string;
+  avatar?: string;
+  seen?: boolean;
+  live?: boolean;
+}
+
+withDefaults(
+  defineProps<{
+    items: StoryItem[];
+    heading?: string;
+    addLabel?: string;
+    showAdd?: boolean;
+    className?: string;
+  }>(),
+  {
+    heading: 'Stories',
+    addLabel: 'Your story',
+    showAdd: true,
+    className: '',
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'select', item: StoryItem): void;
+  (e: 'add'): void;
+}>();
+
+const initialsOf = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toUpperCase() || '?';
+</script>
 ```
 
 ## vue\StreamMarkdown.vue
@@ -85976,6 +87954,164 @@ if (typeof customElements !== 'undefined' && !customElements.get('guardrail-revi
 export default GuardrailReviewQueueElement;
 ```
 
+## vanilla\HabitStreakGrid.js
+
+```js
+/**
+ * HabitStreakGrid - Vanilla Web Component
+ * Usage: <habit-streak-grid cells='[{"date":"2026-11-30","level":3}]' streak="12" best="21"></habit-streak-grid>
+ * Attributes: cells (JSON), label, streak, best, weekdays (JSON), no-legend, surface-class
+ * Events: cell-click {date, level, note}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const LEVEL_CLASS = [
+  'bg-zinc-100 dark:bg-zinc-800',
+  'bg-emerald-200 dark:bg-emerald-950',
+  'bg-emerald-300 dark:bg-emerald-800',
+  'bg-emerald-500 dark:bg-emerald-600',
+  'bg-emerald-700 dark:bg-emerald-400',
+];
+
+const levelOf = (cell) => Math.max(0, Math.min(4, Math.round(Number.isFinite(cell.level) ? cell.level : 0)));
+
+export class HabitStreakGridElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['cells', 'label', 'streak', 'best', 'weekdays', 'no-legend', 'surface-class'];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get cells() {
+    const list = parseJson(this.getAttribute('cells'), []);
+    return Array.isArray(list) ? list.filter((cell) => cell && cell.date) : [];
+  }
+
+  get weekdays() {
+    const list = parseJson(this.getAttribute('weekdays'), []);
+    return Array.isArray(list) && list.length ? list.map(String) : ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'];
+  }
+
+  render() {
+    const cells = this.cells;
+    if (!cells.length) {
+      this._applyHostClass('block');
+      this.innerHTML = '';
+      return;
+    }
+
+    this._applyHostClass('block w-full');
+    const label = this.getAttribute('label') || 'Daily habit';
+    const streak = numberAttr(this, 'streak');
+    const best = numberAttr(this, 'best');
+    const weekdays = this.weekdays;
+    const legend = !this.hasAttribute('no-legend');
+    const surface = this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950';
+
+    const cellsHtml = cells
+      .map((cell) => {
+        const level = levelOf(cell);
+        return `<button type="button" data-habit-cell="${escapeAttribute(cell.date)}" data-habit-level="${level}" title="${escapeAttribute(
+          cell.date + (cell.note ? ` · ${cell.note}` : '')
+        )}" aria-label="${escapeAttribute(`${cell.date}: level ${level} of 4`)}" class="h-3 w-3 rounded-[3px] ${
+          LEVEL_CLASS[level]
+        } transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"></button>`;
+      })
+      .join('');
+
+    this.innerHTML = `<div class="rounded-2xl border border-zinc-200 ${surface} p-4 dark:border-zinc-800">
+      <header class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 data-habit-label class="text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+            label
+          )}</h3>
+          <p class="text-[10px] text-zinc-400 dark:text-zinc-500">${cells.length} days tracked</p>
+        </div>
+        ${
+          typeof streak === 'number' && streak > 0
+            ? `<span data-habit-streak="${streak}" class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold tabular-nums text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z" stroke-linejoin="round" /></svg>${streak}-day streak</span>`
+            : ''
+        }
+      </header>
+      <div class="mt-3 flex gap-1.5">
+        <div aria-hidden="true" class="grid shrink-0 gap-[3px] text-[8px] leading-[12px] text-zinc-400 dark:text-zinc-500" style="grid-template-rows:repeat(7,12px)">${weekdays
+          .map((day) => `<span class="h-3">${escapeAttribute(day)}</span>`)
+          .join('')}</div>
+        <div data-habit-cells class="grid gap-[3px]" style="grid-template-rows:repeat(7,12px);grid-auto-flow:column">${cellsHtml}</div>
+      </div>
+      <footer class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+        ${
+          legend
+            ? `<span data-habit-legend class="inline-flex items-center gap-1 text-[9px] text-zinc-400 dark:text-zinc-500">Less${LEVEL_CLASS.map(
+                (tone) => `<span aria-hidden="true" class="h-2.5 w-2.5 rounded-[2px] ${tone}"></span>`
+              ).join('')}More</span>`
+            : '<span></span>'
+        }
+        ${
+          typeof best === 'number'
+            ? `<span data-habit-best class="text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">Best ${best} days</span>`
+            : ''
+        }
+      </footer>
+    </div>`;
+
+    this.querySelectorAll('[data-habit-cell]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const date = button.getAttribute('data-habit-cell');
+        const cell = cells.find((item) => item.date === date) || { date, level: 0 };
+        this.dispatchEvent(
+          new CustomEvent('cell-click', { detail: { date, level: levelOf(cell), note: cell.note || '' } })
+        );
+      });
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('habit-streak-grid')) {
+  customElements.define('habit-streak-grid', HabitStreakGridElement);
+}
+export default HabitStreakGridElement;
+```
+
 ## vanilla\HealthDonutStats.js
 
 ```js
@@ -89237,6 +91373,160 @@ if (typeof customElements !== 'undefined' && !customElements.get('logo-cloud')) 
 export default LogoCloudElement;
 ```
 
+## vanilla\LyricsSyncView.js
+
+```js
+/**
+ * LyricsSyncView - Vanilla Web Component
+ * Usage: <lyrics-sync-view title="Neon after rain" artist="Mira Sol" lines='[{"time":0,"text":"..."}]'></lyrics-sync-view>
+ * Attributes: title, artist, lines (JSON), cover, active-index, time, duration, surface-class
+ * Events: seek {time, index}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const mmss = (seconds) => {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+};
+
+export class LyricsSyncViewElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['title', 'artist', 'lines', 'cover', 'active-index', 'time', 'duration', 'surface-class'];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get lines() {
+    const list = parseJson(this.getAttribute('lines'), []);
+    return Array.isArray(list) ? list.filter((line) => line && typeof line.time === 'number' && line.text) : [];
+  }
+
+  render() {
+    const lines = this.lines;
+    if (!lines.length) {
+      this._applyHostClass('block');
+      this.innerHTML = '';
+      return;
+    }
+
+    this._applyHostClass('block w-full');
+    const title = this.getAttribute('title') || '';
+    const artist = this.getAttribute('artist') || '';
+    const cover = this.getAttribute('cover');
+    const givenActive = numberAttr(this, 'active-index');
+    const time = numberAttr(this, 'time') ?? 0;
+    const active =
+      givenActive !== undefined
+        ? Math.max(0, Math.min(lines.length - 1, Math.round(givenActive)))
+        : lines.reduce((last, line, index) => (line.time <= time ? index : last), 0);
+    const total =
+      numberAttr(this, 'duration') && numberAttr(this, 'duration') > 0
+        ? numberAttr(this, 'duration')
+        : lines[lines.length - 1].time;
+    const elapsed = givenActive !== undefined ? lines[active].time : Math.max(0, Math.min(time, total || time));
+    const progress = total > 0 ? Math.max(0, Math.min(100, (elapsed / total) * 100)) : 0;
+
+    const coverHtml = cover
+      ? `<img src="${escapeAttribute(cover)}" alt="${escapeAttribute(title)} cover" class="h-full w-full object-cover" loading="lazy" />`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" class="absolute inset-0 m-auto h-16 w-16 text-white/70"><path d="M9 18V6l10-2v12" stroke-linecap="round" stroke-linejoin="round" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>`;
+
+    const linesHtml = lines
+      .map((line, index) => {
+        const isActive = index === active;
+        const past = index < active;
+        return `<li><button type="button" data-lyrics-line="${index}"${
+          isActive ? ' data-lyrics-active="true" aria-current="true"' : ''
+        } class="flex w-full items-baseline gap-3 rounded-lg px-2 py-1.5 text-left transition-colors ${
+          isActive
+            ? 'bg-white/10 text-white'
+            : past
+              ? 'text-white/45 hover:bg-white/5'
+              : 'text-white/30 hover:bg-white/5 hover:text-white/60'
+        }">
+          <span class="w-8 shrink-0 text-[9px] tabular-nums ${isActive ? 'text-white/60' : 'text-white/25'}">${mmss(
+            line.time
+          )}</span>
+          <span class="min-w-0 text-[13px] leading-6 ${isActive ? 'font-semibold' : 'font-normal'}">${escapeAttribute(
+            line.text
+          )}</span>
+          ${
+            isActive
+              ? '<svg class="ml-auto shrink-0 text-white/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>'
+              : ''
+          }
+        </button></li>`;
+      })
+      .join('');
+
+    this.innerHTML = `<div class="grid gap-5 rounded-2xl border border-zinc-200 bg-gradient-to-br from-zinc-950 via-zinc-900 to-indigo-950 p-5 text-white sm:grid-cols-[190px_minmax(0,1fr)]">
+      <div class="min-w-0">
+        <div data-lyrics-cover class="relative aspect-square w-full overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-400 shadow-lg">${coverHtml}</div>
+        <div class="mt-3">
+          <p data-lyrics-title class="truncate text-sm font-semibold">${escapeAttribute(title)}</p>
+          <p data-lyrics-artist class="truncate text-[11px] text-white/60">${escapeAttribute(artist)}</p>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[10px] tabular-nums text-white/50">
+          <span data-lyrics-elapsed>${mmss(elapsed)}</span><span data-lyrics-duration>${mmss(total)}</span>
+        </div>
+        <div aria-hidden="true" class="mt-1 h-1 overflow-hidden rounded-full bg-white/15"><span data-lyrics-progress class="block h-full rounded-full bg-white/80" style="width:${progress}%"></span></div>
+      </div>
+      <div class="relative min-w-0"><ol data-lyrics-lines class="max-h-[300px] space-y-1 overflow-y-auto pr-1">${linesHtml}</ol></div>
+    </div>`;
+
+    this.querySelectorAll('[data-lyrics-line]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const index = Number(button.getAttribute('data-lyrics-line'));
+        this.dispatchEvent(new CustomEvent('seek', { detail: { time: lines[index].time, index } }));
+      });
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('lyrics-sync-view')) {
+  customElements.define('lyrics-sync-view', LyricsSyncViewElement);
+}
+export default LyricsSyncViewElement;
+```
+
 ## vanilla\MapActivityList.js
 
 ```js
@@ -92098,6 +94388,180 @@ if (typeof customElements !== 'undefined' && !customElements.get('notification-p
 }
 
 export default NotificationPrefsMatrixElement;
+```
+
+## vanilla\NowPlayingBar.js
+
+```js
+/**
+ * NowPlayingBar - Vanilla Web Component
+ * Usage: <now-playing-bar title="Neon after rain" artist="Mira Sol" position="42" duration="222" playing></now-playing-bar>
+ * Attributes: title, artist, artwork, playing, position, duration, liked, queue-count, surface-class
+ * Events: toggle-play, prev, next, seek {ratio}, like, queue
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const numberAttr = (el, name, fallback) => {
+  const raw = el.getAttribute(name);
+  const num = raw === null || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(num) ? num : fallback;
+};
+
+const mmss = (seconds) => {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+};
+
+const actionButton = (action, label, path, extra = '') =>
+  `<button type="button" data-now-playing-action="${action}" aria-label="${label}" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 ${extra}">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4"><path d="${path}" /></svg>
+  </button>`;
+
+export class NowPlayingBarElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['title', 'artist', 'artwork', 'playing', 'position', 'duration', 'liked', 'queue-count', 'surface-class'];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  render() {
+    this._applyHostClass('block w-full');
+    const title = this.getAttribute('title') || '';
+    const artist = this.getAttribute('artist') || '';
+    const artwork = this.getAttribute('artwork');
+    const playing = this.hasAttribute('playing');
+    const liked = this.hasAttribute('liked');
+    const duration = Math.max(0, numberAttr(this, 'duration', 0));
+    const position = Math.max(0, numberAttr(this, 'position', 0));
+    const current = duration > 0 ? Math.min(position, duration) : position;
+    const ratio = duration > 0 ? Math.max(0, Math.min(1, current / duration)) : 0;
+    const queueCount = numberAttr(this, 'queue-count', 0);
+    const surface = this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950';
+
+    const artworkHtml = artwork
+      ? `<img src="${escapeAttribute(artwork)}" alt="" class="h-full w-full object-cover" loading="lazy" />`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" class="h-6 w-6 text-white/80"><path d="M9 18V6l10-2v12" stroke-linecap="round" stroke-linejoin="round" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>`;
+
+    this.innerHTML = `<div class="flex items-center gap-3 rounded-2xl border border-zinc-200 ${surface} p-2.5 shadow-sm dark:border-zinc-800">
+      <div data-now-playing-artwork class="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-400">
+        ${artworkHtml}
+        ${
+          playing
+            ? '<span aria-hidden="true" class="absolute bottom-1 right-1 flex gap-[2px]"><span class="h-2 w-[2px] animate-pulse rounded-full bg-white/90"></span><span class="h-3 w-[2px] animate-pulse rounded-full bg-white/70"></span><span class="h-1.5 w-[2px] animate-pulse rounded-full bg-white/50"></span></span>'
+            : ''
+        }
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <p data-now-playing-title class="truncate text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+            title
+          )}</p>
+          <button type="button" data-now-playing-like aria-label="${
+            liked ? 'Remove from favourites' : 'Add to favourites'
+          }" aria-pressed="${liked}" class="shrink-0 rounded-full p-1 transition-colors ${
+            liked ? 'text-rose-500' : 'text-zinc-300 hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400'
+          }">
+            <svg viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" aria-hidden="true" class="h-3.5 w-3.5"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8Z" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+        <p data-now-playing-artist class="truncate text-[10px] text-zinc-500 dark:text-zinc-400">${escapeAttribute(artist)}</p>
+        <div class="mt-1 flex items-center gap-2">
+          <span data-now-playing-elapsed class="w-7 shrink-0 text-right text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">${mmss(
+            current
+          )}</span>
+          <div data-now-playing-track role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="${Math.round(
+            duration
+          )}" aria-valuenow="${Math.round(
+            current
+          )}" tabindex="0" class="group relative flex-1 cursor-pointer py-1.5">
+            <span aria-hidden="true" class="block h-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><span data-now-playing-progress class="block h-full rounded-full bg-zinc-900 dark:bg-zinc-100" style="width:${
+              ratio * 100
+            }%"></span></span>
+            <span aria-hidden="true" class="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-zinc-900 opacity-0 transition-opacity group-hover:opacity-100 dark:bg-zinc-100" style="left:${
+              ratio * 100
+            }%"></span>
+          </div>
+          <span data-now-playing-duration class="w-7 shrink-0 text-[9px] tabular-nums text-zinc-400 dark:text-zinc-500">${mmss(
+            duration
+          )}</span>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center gap-0.5">
+        ${actionButton('previous', 'Previous', 'M19 20 9 12l10-8v16ZM5 4v16')}
+        <button type="button" data-now-playing-action="${
+          playing ? 'pause' : 'play'
+        }" aria-label="${playing ? 'Pause' : 'Play'}" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white transition-transform hover:scale-105 active:scale-95 dark:bg-zinc-100 dark:text-zinc-900">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-5 w-5"><path d="${
+            playing ? 'M8 5h3v14H8zM13 5h3v14h-3z' : 'M8 5v14l11-7z'
+          }" /></svg>
+        </button>
+        ${actionButton('next', 'Next', 'M5 4l10 8-10 8V4Zm14 0v16')}
+        <button type="button" data-now-playing-queue aria-label="Open play queue" class="relative ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" class="h-4 w-4"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" /></svg>
+          ${
+            queueCount > 0
+              ? `<span class="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[8px] font-semibold text-white">${
+                  queueCount > 99 ? '99+' : queueCount
+                }</span>`
+              : ''
+          }
+        </button>
+      </div>
+    </div>`;
+
+    const emit = (type, detail) => this.dispatchEvent(new CustomEvent(type, { detail }));
+
+    this.querySelector('[data-now-playing-action="previous"]')?.addEventListener('click', () => emit('prev'));
+    this.querySelector('[data-now-playing-action="play"], [data-now-playing-action="pause"]')?.addEventListener(
+      'click',
+      () => emit('toggle-play')
+    );
+    this.querySelector('[data-now-playing-action="next"]')?.addEventListener('click', () => emit('next'));
+    this.querySelector('[data-now-playing-like]')?.addEventListener('click', () => emit('like'));
+    this.querySelector('[data-now-playing-queue]')?.addEventListener('click', () => emit('queue'));
+
+    const track = this.querySelector('[data-now-playing-track]');
+    track?.addEventListener('click', (event) => {
+      if (duration <= 0) return;
+      const rect = track.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const next = Math.max(0, Math.min(1, (event.clientX - rect.left) / width));
+      emit('seek', { ratio: next });
+    });
+    track?.addEventListener('keydown', (event) => {
+      if (duration <= 0) return;
+      if (event.key === 'ArrowRight') emit('seek', { ratio: Math.max(0, Math.min(1, ratio + 0.05)) });
+      if (event.key === 'ArrowLeft') emit('seek', { ratio: Math.max(0, Math.min(1, ratio - 0.05)) });
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('now-playing-bar')) {
+  customElements.define('now-playing-bar', NowPlayingBarElement);
+}
+export default NowPlayingBarElement;
 ```
 
 ## vanilla\OnboardingChecklist.js
@@ -97781,6 +100245,182 @@ if (typeof customElements !== 'undefined' && !customElements.get('quote-masonry'
 export default QuoteMasonryElement;
 ```
 
+## vanilla\RadarTimelineScrubber.js
+
+```js
+/**
+ * RadarTimelineScrubber - Vanilla Web Component
+ * Usage: <radar-timeline-scrubber frames='["11:00","11:15","11:30"]' index="1" range="1h"></radar-timeline-scrubber>
+ * Attributes: frames (JSON), index, playing, range, ranges (JSON), legend (JSON), surface-class
+ * Events: frame-change {index}, toggle-play, range-change {range}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name, fallback) => {
+  const raw = el.getAttribute(name);
+  const num = raw === null || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(num) ? num : fallback;
+};
+
+const DEFAULT_LEGEND = [
+  { label: 'Extreme', color: '#7c3aed' },
+  { label: 'Heavy', color: '#6366f1' },
+  { label: 'Moderate', color: '#38bdf8' },
+  { label: 'Light', color: '#a7f3d0' },
+];
+
+export class RadarTimelineScrubberElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['frames', 'index', 'playing', 'range', 'ranges', 'legend', 'surface-class'];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get frames() {
+    const list = parseJson(this.getAttribute('frames'), []);
+    return Array.isArray(list) ? list.filter((frame) => frame !== null && frame !== undefined).map(String) : [];
+  }
+
+  get ranges() {
+    const list = parseJson(this.getAttribute('ranges'), []);
+    return Array.isArray(list) && list.length ? list.map(String) : ['1h', '12h'];
+  }
+
+  get legend() {
+    const list = parseJson(this.getAttribute('legend'), []);
+    return Array.isArray(list) && list.length
+      ? list.filter((band) => band && band.label)
+      : DEFAULT_LEGEND;
+  }
+
+  render() {
+    const frames = this.frames;
+    if (!frames.length) {
+      this._applyHostClass('block');
+      this.innerHTML = '';
+      return;
+    }
+
+    this._applyHostClass('block w-full');
+    const active = Math.max(0, Math.min(frames.length - 1, Math.round(numberAttr(this, 'index', 0))));
+    const playing = this.hasAttribute('playing');
+    const ranges = this.ranges;
+    const activeRange = this.getAttribute('range') || ranges[0];
+    const legend = this.legend;
+    const pct = (active / Math.max(1, frames.length - 1)) * 100;
+    const surface = this.getAttribute('surface-class') || 'bg-zinc-900/95';
+
+    this.innerHTML = `<div class="rounded-2xl border border-zinc-700/60 ${surface} p-3.5 text-white shadow-xl backdrop-blur">
+      <div class="flex items-center gap-3">
+        <button type="button" data-radar-play aria-label="${
+          playing ? 'Pause radar playback' : 'Play radar playback'
+        }" aria-pressed="${playing}" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-zinc-900 transition-transform hover:scale-105 active:scale-95">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4"><path d="${
+            playing ? 'M8 5h3v14H8zM13 5h3v14h-3z' : 'M8 5v14l11-7z'
+          }" /></svg>
+        </button>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-baseline justify-between gap-2">
+            <p data-radar-frame-label class="text-[12px] font-semibold tabular-nums">${escapeAttribute(frames[active])}</p>
+            <p class="text-[10px] tabular-nums text-white/45">${active + 1}/${frames.length}</p>
+          </div>
+          <div data-radar-track role="slider" aria-label="Radar frame" aria-valuemin="0" aria-valuemax="${
+            frames.length - 1
+          }" aria-valuenow="${active}" tabindex="0" class="relative mt-2 cursor-pointer py-1.5">
+            <span aria-hidden="true" class="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white/20"></span>
+            <span aria-hidden="true" class="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-sky-400" style="width:${pct}%"></span>
+            <span aria-hidden="true" class="relative flex items-center justify-between">${frames
+              .map(
+                (frame, tick) =>
+                  `<span data-radar-tick="${tick}" class="h-1.5 w-1.5 rounded-full ${
+                    tick <= active ? 'bg-sky-300' : 'bg-white/40'
+                  }"></span>`
+              )
+              .join('')}</span>
+            <span aria-hidden="true" class="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-zinc-900 bg-white shadow" style="left:${pct}%"></span>
+          </div>
+        </div>
+        <div data-radar-ranges role="group" aria-label="Look-ahead window" class="flex shrink-0 rounded-full bg-white/10 p-0.5">${ranges
+          .map((option) => {
+            const on = option === activeRange;
+            return `<button type="button" data-radar-range="${escapeAttribute(option)}" aria-pressed="${on}" class="rounded-full px-2 py-1 text-[10px] font-semibold transition-colors ${
+              on ? 'bg-white text-zinc-900' : 'text-white/60 hover:text-white'
+            }">${escapeAttribute(option)}</button>`;
+          })
+          .join('')}</div>
+      </div>
+      <div data-radar-legend class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-2">${legend
+        .map(
+          (band) =>
+            `<span class="inline-flex items-center gap-1 text-[9px] text-white/60"><span aria-hidden="true" class="h-1.5 w-4 rounded-full" style="background-color:${escapeAttribute(
+              band.color || '#38bdf8'
+            )}"></span>${escapeAttribute(band.label)}</span>`
+        )
+        .join('')}</div>
+    </div>`;
+
+    const emit = (type, detail) => this.dispatchEvent(new CustomEvent(type, { detail }));
+
+    this.querySelector('[data-radar-play]')?.addEventListener('click', () => emit('toggle-play'));
+    this.querySelectorAll('[data-radar-range]').forEach((button) => {
+      button.addEventListener('click', () =>
+        emit('range-change', { range: button.getAttribute('data-radar-range') })
+      );
+    });
+
+    const track = this.querySelector('[data-radar-track]');
+    const emitFrame = (index) => emit('frame-change', { index: Math.max(0, Math.min(frames.length - 1, index)) });
+    track?.addEventListener('click', (event) => {
+      const rect = track.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / width));
+      emitFrame(Math.round(ratio * (frames.length - 1)));
+    });
+    track?.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') emitFrame(active + 1);
+      if (event.key === 'ArrowLeft') emitFrame(active - 1);
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('radar-timeline-scrubber')) {
+  customElements.define('radar-timeline-scrubber', RadarTimelineScrubberElement);
+}
+export default RadarTimelineScrubberElement;
+```
+
 ## vanilla\RankList.js
 
 ```js
@@ -98034,6 +100674,263 @@ if (typeof customElements !== 'undefined' && !customElements.get('resource-list'
   customElements.define('resource-list', ResourceListElement);
 }
 export default ResourceListElement;
+```
+
+## vanilla\ReviewPhotoGallery.js
+
+```js
+/**
+ * ReviewPhotoGallery - Vanilla Web Component
+ * Usage: <review-photo-gallery reviews='[{"id":"r1","author":"Maya","date":"2 days ago","rating":5,"body":"Soft cotton","photos":[{"url":"..."}]}]'></review-photo-gallery>
+ * Attributes: reviews (JSON), rating, count, distribution (JSON), heading, filter, surface-class
+ * Events: filter-change {stars}, photo-click {reviewId, index, url}, helpful {reviewId, helpful}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const STAR_TIERS = [5, 4, 3, 2, 1];
+
+const starRow = (value, size) => {
+  const filled = Math.round(value);
+  return `<span class="inline-flex items-center gap-0.5 text-amber-500" aria-hidden="true">${[1, 2, 3, 4, 5]
+    .map(
+      (star) =>
+        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${
+          star <= filled ? 'currentColor' : 'none'
+        }" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${
+          star <= filled ? 'text-amber-500' : 'text-zinc-300 dark:text-zinc-600'
+        }"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" /></svg>`
+    )
+    .join('')}</span>`;
+};
+
+const initialOf = (name) => (String(name).trim().charAt(0) || '?').toUpperCase();
+
+export class ReviewPhotoGalleryElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['reviews', 'rating', 'count', 'distribution', 'heading', 'filter', 'surface-class'];
+  }
+
+  connectedCallback() {
+    if (this.__filter === undefined) {
+      this._filter = numberAttr(this, 'filter') ?? null;
+    }
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get reviews() {
+    const list = parseJson(this.getAttribute('reviews'), []);
+    return Array.isArray(list) ? list.filter((review) => review && review.id && review.author) : [];
+  }
+
+  get _buckets() {
+    const given = parseJson(this.getAttribute('distribution'), []);
+    if (Array.isArray(given) && given.length) return given;
+    return STAR_TIERS.map((stars) => ({
+      stars,
+      count: this.reviews.filter((review) => Math.round(review.rating) === stars).length,
+    }));
+  }
+
+  get _filter() {
+    return this.__filter ?? null;
+  }
+
+  set _filter(value) {
+    this.__filter = value;
+  }
+
+  _setFilter(stars) {
+    this._filter = stars;
+    this.render();
+    this.dispatchEvent(new CustomEvent('filter-change', { detail: { stars } }));
+  }
+
+  render() {
+    this._applyHostClass('block w-full');
+    const surface = this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950';
+    const heading = this.getAttribute('heading') || 'Customer reviews';
+    const reviews = this.reviews;
+    const buckets = this._buckets;
+    const filter = this._filter;
+    const total = numberAttr(this, 'count') ?? reviews.length;
+    const givenRating = numberAttr(this, 'rating');
+    const average =
+      givenRating !== undefined
+        ? givenRating
+        : reviews.length
+          ? reviews.reduce((sum, review) => sum + (Number(review.rating) || 0), 0) / reviews.length
+          : 0;
+    const maxBucket = Math.max(1, ...buckets.map((bucket) => Number(bucket.count) || 0));
+    const visible = reviews.filter(
+      (review) => filter === null || Math.round(Number(review.rating) || 0) === filter
+    );
+
+    const distHtml = buckets
+      .map((bucket) => {
+        const stars = Number(bucket.stars);
+        const count = Number(bucket.count) || 0;
+        const pct = Math.round((count / Math.max(1, total)) * 100);
+        const width = Math.max(count ? 4 : 0, Math.round((count / maxBucket) * 100));
+        const active = filter === stars;
+        return `<button type="button" data-review-dist-row="${stars}" aria-pressed="${active}"
+          class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors ${
+            active ? 'bg-amber-50 dark:bg-amber-950/30' : 'hover:bg-zinc-50 dark:hover:bg-zinc-900'
+          }">
+          <span class="w-8 shrink-0 text-[11px] font-medium tabular-nums text-zinc-600 dark:text-zinc-300">${stars}★</span>
+          <span aria-hidden="true" class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+            <span data-review-bar="${stars}" class="block h-full rounded-full bg-amber-400" style="width:${width}%"></span>
+          </span>
+          <span class="w-9 shrink-0 text-right text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">${pct}%</span>
+        </button>`;
+      })
+      .join('');
+
+    const cardsHtml = visible.length
+      ? visible
+          .map((review) => {
+            const photos = Array.isArray(review.photos) ? review.photos.filter((photo) => photo && photo.url) : [];
+            const photosHtml = photos.length
+              ? `<div data-review-photos class="mt-2.5 flex gap-2 overflow-x-auto pb-1">${photos
+                  .map(
+                    (photo, index) =>
+                      `<button type="button" data-review-photo="${index}" class="group relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-100 ring-1 ring-zinc-200 transition-transform hover:-translate-y-0.5 dark:bg-zinc-800 dark:ring-zinc-700">
+                        <img src="${escapeAttribute(photo.url)}" alt="${escapeAttribute(
+                          photo.alt || `${review.author} photo ${index + 1}`
+                        )}" class="h-full w-full object-cover" loading="lazy" />
+                      </button>`
+                  )
+                  .join('')}</div>`
+              : '';
+            return `<article data-review-card="${escapeAttribute(review.id)}" class="rounded-xl border border-zinc-100 p-3.5 dark:border-zinc-800">
+              <div class="flex items-center gap-2.5">
+                <span aria-hidden="true" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[12px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">${escapeAttribute(
+                  initialOf(review.author)
+                )}</span>
+                <div class="min-w-0 flex-1">
+                  <p class="flex items-center gap-1.5 truncate text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+                    review.author
+                  )}${
+                    review.verified
+                      ? '<span class="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-medium text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">✓ Verified</span>'
+                      : ''
+                  }</p>
+                  <div class="mt-0.5 flex items-center gap-2">${starRow(Number(review.rating) || 0, 11)}<span class="text-[10px] text-zinc-400 dark:text-zinc-500">${escapeAttribute(
+                    review.date
+                  )}</span></div>
+                </div>
+              </div>
+              <p data-review-body class="mt-2 text-[12px] leading-5 text-zinc-600 dark:text-zinc-300">${escapeAttribute(
+                review.body
+              )}</p>
+              ${photosHtml}
+              <div class="mt-2.5 flex items-center justify-end">
+                <button type="button" data-review-helpful="${escapeAttribute(review.id)}" class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 14V4a2 2 0 0 1 2-2h2l1 6h6a2 2 0 0 1 2 2l-1 7a2 2 0 0 1-2 2H9l-2-3H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h2" /></svg>
+                  Helpful${typeof review.helpful === 'number' ? ` · ${review.helpful}` : ''}
+                </button>
+              </div>
+            </article>`;
+          })
+          .join('')
+      : `<p data-review-empty class="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-[12px] text-zinc-400 dark:border-zinc-700 dark:text-zinc-500">No reviews match this rating yet.</p>`;
+
+    this.innerHTML = `<div class="rounded-2xl border border-zinc-200 ${surface} p-5 dark:border-zinc-800">
+      <header class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h3 data-review-heading class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+            heading
+          )}</h3>
+          <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">${total} review${
+            total === 1 ? '' : 's'
+          } · ${visible.length} shown</p>
+        </div>
+        ${
+          filter !== null
+            ? `<button type="button" data-review-clear class="inline-flex items-center gap-1 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">Clear ${filter}★</button>`
+            : ''
+        }
+      </header>
+      <div data-review-summary class="mt-4 grid gap-5 sm:grid-cols-[130px_minmax(0,1fr)] sm:items-center">
+        <div class="flex items-baseline gap-2 sm:block sm:text-center">
+          <p data-review-average class="text-4xl font-bold leading-none tracking-tight text-zinc-900 dark:text-zinc-50">${average.toFixed(
+            1
+          )}</p>
+          <div class="mt-1 flex items-center gap-1.5 sm:justify-center">${starRow(average, 14)}<span class="text-[11px] text-zinc-400 dark:text-zinc-500">out of 5</span></div>
+        </div>
+        <div class="space-y-1.5">${distHtml}</div>
+      </div>
+      <div data-review-list class="mt-5 space-y-3">${cardsHtml}</div>
+    </div>`;
+
+    this.querySelectorAll('[data-review-dist-row]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const stars = Number(button.getAttribute('data-review-dist-row'));
+        this._setFilter(this._filter === stars ? null : stars);
+      });
+    });
+    this.querySelector('[data-review-clear]')?.addEventListener('click', () => this._setFilter(null));
+    this.querySelectorAll('[data-review-card]').forEach((card) => {
+      const review = reviews.find((item) => item.id === card.getAttribute('data-review-card'));
+      if (!review) return;
+      card.querySelectorAll('[data-review-photo]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const index = Number(button.getAttribute('data-review-photo'));
+          const photo = (review.photos || [])[index] || {};
+          this.dispatchEvent(
+            new CustomEvent('photo-click', { detail: { reviewId: review.id, index, url: photo.url || '' } })
+          );
+        });
+      });
+      card.querySelector('[data-review-helpful]')?.addEventListener('click', () => {
+        this.dispatchEvent(
+          new CustomEvent('helpful', { detail: { reviewId: review.id, helpful: review.helpful ?? 0 } })
+        );
+      });
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('review-photo-gallery')) {
+  customElements.define('review-photo-gallery', ReviewPhotoGalleryElement);
+}
+export default ReviewPhotoGalleryElement;
 ```
 
 ## vanilla\RichToolbar.js
@@ -103306,6 +106203,165 @@ if (typeof customElements !== 'undefined' && !customElements.get('stock-photo-pi
 }
 
 export default StockPhotoPickerElement;
+```
+
+## vanilla\StoriesRail.js
+
+```js
+/**
+ * StoriesRail - Vanilla Web Component
+ * Usage: <stories-rail items='[{"id":"s1","name":"Maya","seen":false}]' show-add></stories-rail>
+ * Attributes: items (JSON), heading, add-label, show-add, surface-class
+ * Events: select {id, index}, add
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const initialsOf = (name) =>
+  String(name)
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toUpperCase() || '?';
+
+export class StoriesRailElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['items', 'heading', 'add-label', 'show-add', 'surface-class'];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get items() {
+    const list = parseJson(this.getAttribute('items'), []);
+    return Array.isArray(list) ? list.filter((item) => item && item.id && item.name) : [];
+  }
+
+  render() {
+    const items = this.items;
+    const showAdd = this.hasAttribute('show-add');
+    if (!items.length && !showAdd) {
+      this._applyHostClass('block');
+      this.innerHTML = '';
+      return;
+    }
+
+    this._applyHostClass('block w-full');
+    const heading = this.getAttribute('heading') || 'Stories';
+    const addLabel = this.getAttribute('add-label') || 'Your story';
+    const surface = this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950';
+
+    const avatarHtml = (item) =>
+      item.avatar
+        ? `<img src="${escapeAttribute(item.avatar)}" alt="" class="h-full w-full rounded-full object-cover" loading="lazy" />`
+        : `<span aria-hidden="true" class="flex h-full w-full items-center justify-center rounded-full bg-zinc-100 text-[13px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">${escapeAttribute(
+            initialsOf(item.name)
+          )}</span>`;
+
+    const tilesHtml = items
+      .map((item, index) => {
+        const seen = item.seen === true;
+        return `<li class="shrink-0">
+          <button type="button" data-story-item="${escapeAttribute(item.id)}" data-story-seen="${seen}" aria-label="${escapeAttribute(
+            `${item.name}${seen ? ' (seen)' : ' (new)'}`
+          )}" class="group flex w-[68px] flex-col items-center gap-1.5">
+            <span class="relative rounded-full p-[2px] ${
+              seen ? 'bg-zinc-200 dark:bg-zinc-700' : 'bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600'
+            }">
+              <span class="flex h-14 w-14 items-center justify-center rounded-full bg-white p-[2px] dark:bg-zinc-950">
+                <span class="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full">${avatarHtml(
+                  item
+                )}${
+                  item.live
+                    ? '<span class="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full bg-rose-600 px-1.5 py-px text-[8px] font-bold uppercase tracking-wide text-white">Live</span>'
+                    : ''
+                }</span>
+              </span>
+            </span>
+            <span class="w-full truncate text-center text-[10px] ${
+              seen ? 'text-zinc-400 dark:text-zinc-500' : 'font-medium text-zinc-700 dark:text-zinc-200'
+            }">${escapeAttribute(item.name)}</span>
+          </button>
+        </li>`;
+      })
+      .join('');
+
+    this.innerHTML = `<section class="rounded-2xl border border-zinc-200 ${surface} p-3.5 dark:border-zinc-800">
+      <header class="flex items-center justify-between">
+        <h3 data-stories-heading class="text-[12px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+          heading
+        )}</h3>
+        <span class="text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">${items.length}</span>
+      </header>
+      <ul data-stories-list class="mt-2.5 flex gap-3 overflow-x-auto pb-1">
+        ${
+          showAdd
+            ? `<li class="shrink-0">
+                <button type="button" data-story-add aria-label="${escapeAttribute(addLabel)}" class="group flex w-[68px] flex-col items-center gap-1.5">
+                  <span class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-zinc-300 text-zinc-400 transition-colors group-hover:border-zinc-400 group-hover:text-zinc-500 dark:border-zinc-700 dark:text-zinc-500">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                  </span>
+                  <span class="w-full truncate text-center text-[10px] font-medium text-zinc-500 dark:text-zinc-400">${escapeAttribute(
+                    addLabel
+                  )}</span>
+                </button>
+              </li>`
+            : ''
+        }
+        ${tilesHtml}
+      </ul>
+    </section>`;
+
+    this.querySelector('[data-story-add]')?.addEventListener('click', () => {
+      this.dispatchEvent(new CustomEvent('add'));
+    });
+
+    this.querySelectorAll('[data-story-item]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.getAttribute('data-story-item');
+        const index = items.findIndex((item) => item.id === id);
+        this.dispatchEvent(new CustomEvent('select', { detail: { id, index } }));
+      });
+    });
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('stories-rail')) {
+  customElements.define('stories-rail', StoriesRailElement);
+}
+export default StoriesRailElement;
 ```
 
 ## vanilla\StreamMarkdown.js

@@ -1203,3 +1203,27 @@ When user requests AI chat, assistant, agent dashboard, or canvas interfaces:
    - React: react/ActivityRings.tsx
    - Vue 3: vue/ActivityRings.vue
    - Vanilla: vanilla/ActivityRings.js (custom element `<activity-rings>`, attributes `rings` (JSON [{id,label,value,goal,unit,tone}])/`size`/`stroke-width`/`gap`/`no-legend`/`caption`; properties `rings`; no events)
+272. ReviewPhotoGallery: rating summary with a 5→1 star histogram and review cards — verified badges, photo strips, helpful votes and star filtering with an empty state.
+   - React: react/ReviewPhotoGallery.tsx
+   - Vue 3: vue/ReviewPhotoGallery.vue
+   - Vanilla: vanilla/ReviewPhotoGallery.js (custom element `<review-photo-gallery>`, attributes `reviews` (JSON [{id,author,date,rating,body,verified,helpful,photos:[{url,alt}]}])/`rating`/`count`/`distribution` (JSON [{stars,count}])/`heading`/`filter`/`surface-class`; events `filter-change` {stars}, `photo-click` {reviewId,index,url}, `helpful` {reviewId,helpful})
+273. LyricsSyncView: album art beside a scrolling lyric sheet — active line highlighted from the playhead, past/future tone steps, seek-on-tap and a progress rail.
+   - React: react/LyricsSyncView.tsx
+   - Vue 3: vue/LyricsSyncView.vue
+   - Vanilla: vanilla/LyricsSyncView.js (custom element `<lyrics-sync-view>`, attributes `title`/`artist`/`lines` (JSON [{time,text}])/`cover`/`active-index`/`time`/`duration`/`surface-class`; event `seek` {time,index})
+274. NowPlayingBar: docked transport bar — artwork with playing equalizer, title/artist, like toggle, seekable progress with elapsed/duration, prev/play/next and a queue badge capped at 99+.
+   - React: react/NowPlayingBar.tsx
+   - Vue 3: vue/NowPlayingBar.vue
+   - Vanilla: vanilla/NowPlayingBar.js (custom element `<now-playing-bar>`, attributes `title`/`artist`/`artwork`/`playing`/`liked`/`position`/`duration`/`queue-count`/`surface-class`; events `toggle-play`, `prev`, `next`, `seek` {ratio}, `like`, `queue`)
+275. RadarTimelineScrubber: weather-radar timeline — frame label, tick track with playhead, play/pause, look-ahead range switch and an intensity legend.
+   - React: react/RadarTimelineScrubber.tsx
+   - Vue 3: vue/RadarTimelineScrubber.vue
+   - Vanilla: vanilla/RadarTimelineScrubber.js (custom element `<radar-timeline-scrubber>`, attributes `frames` (JSON)/`index`/`playing`/`range`/`ranges` (JSON)/`legend` (JSON [{label,color}])/`surface-class`; events `frame-change` {index}, `toggle-play`, `range-change` {range})
+276. HabitStreakGrid: contribution-style check-in grid — 7-row columns of level-tinted cells, streak badge, less/more legend and personal-best footer.
+   - React: react/HabitStreakGrid.tsx
+   - Vue 3: vue/HabitStreakGrid.vue
+   - Vanilla: vanilla/HabitStreakGrid.js (custom element `<habit-streak-grid>`, attributes `cells` (JSON [{date,level,note}])/`label`/`streak`/`best`/`weekdays` (JSON)/`no-legend`/`surface-class`; event `cell-click` {date,level,note})
+277. StoriesRail: horizontally scrolling story avatars — unseen gradient rings, seen muted rings, live badges, initials fallback and a leading add tile.
+   - React: react/StoriesRail.tsx
+   - Vue 3: vue/StoriesRail.vue
+   - Vanilla: vanilla/StoriesRail.js (custom element `<stories-rail>`, attributes `items` (JSON [{id,name,avatar,seen,live}])/`heading`/`add-label`/`show-add`/`surface-class`; events `select` {id,index}, `add`)
