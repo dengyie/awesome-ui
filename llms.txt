@@ -1227,3 +1227,27 @@ When user requests AI chat, assistant, agent dashboard, or canvas interfaces:
    - React: react/StoriesRail.tsx
    - Vue 3: vue/StoriesRail.vue
    - Vanilla: vanilla/StoriesRail.js (custom element `<stories-rail>`, attributes `items` (JSON [{id,name,avatar,seen,live}])/`heading`/`add-label`/`show-add`/`surface-class`; events `select` {id,index}, `add`)
+278. AffordabilityCalculator: home affordability estimator — editable down-payment field with formatted currency, DTI-capped monthly payment, amortized loan amount and max home price, a live down-payment share row and pre-qualify CTAs (fires change {downPayment,estimate} / edit / primary {estimate} / secondary {estimate}).
+   - React: react/AffordabilityCalculator.tsx
+   - Vue 3: vue/AffordabilityCalculator.vue
+   - Vanilla: vanilla/AffordabilityCalculator.js (custom element `<affordability-calculator>`, attributes `title`/`down-payment`/`annual-income`/`monthly-debt`/`interest-rate`/`term-years`/`dti-ratio`/`currency`/`disclaimer`/`primary-label`/`secondary-label`/`surface-class`; events `change` {downPayment,estimate}, `edit`, `primary` {estimate}, `secondary` {estimate})
+279. TokenSwapPanel: pay/receive token swap panel — token capsules with chain glyphs, decimal amount input, flip control, live conversion at the quoted rate, fee rows, pay-from source chips and a review CTA (fires change {fromAmount,toAmount} / select-token {side} / swap / submit {fromAmount,toAmount,rate} / source-change {id,checked}).
+   - React: react/TokenSwapPanel.tsx
+   - Vue 3: vue/TokenSwapPanel.vue
+   - Vanilla: vanilla/TokenSwapPanel.js (custom element `<token-swap-panel>`, attributes `from-symbol`/`from-name`/`to-symbol`/`to-name`/`rate`/`fee-percent`/`from-amount`/`balance`/`sources` (JSON [{id,label,checked}])/`title`/`cta-label`/`surface-class`; events `change` {fromAmount,toAmount}, `select-token` {side}, `swap`, `submit` {fromAmount,toAmount,rate}, `source-change` {id,checked})
+280. SwipeDeck: stacked swipe deck — layered profile cards with the next card peeking behind, gradient initial fallback when no photo, verified badge and interest chips, pass / super-like / like controls, arrow-key shortcuts and an exhausted empty state (fires swipe {card,direction} / action {action,card} / index-change {index}).
+   - React: react/SwipeDeck.tsx
+   - Vue 3: vue/SwipeDeck.vue
+   - Vanilla: vanilla/SwipeDeck.js (custom element `<swipe-deck>`, attributes `cards` (JSON [{id,name,age,subtitle,image,bio,meta,verified}])/`index`/`empty-text`/`pass-label`/`super-label`/`like-label`/`surface-class`; events `swipe` {card,direction}, `action` {action,card}, `index-change` {index})
+281. LeagueLeaderboard: ranked league table — top-3 medal colours, promotion and demotion zone separators with labels, highlighted current-user row, avatar/initial fallbacks, weekly badge, legend and row selection (fires select {row}).
+   - React: react/LeagueLeaderboard.tsx
+   - Vue 3: vue/LeagueLeaderboard.vue
+   - Vanilla: vanilla/LeagueLeaderboard.js (custom element `<league-leaderboard>`, attributes `title`/`rows` (JSON [{id,name,points,avatar,you}])/`promotion-count`/`demotion-count`/`qualifier-text`/`surface-class`; event `select` {row})
+282. RewardTrack: season-pass progress track — percentage-capped bar with progress/target label, threshold-sorted milestones in claimed / claimable / locked states, claim buttons and a completion caption (fires claim {reward} / select {reward}).
+   - React: react/RewardTrack.tsx
+   - Vue 3: vue/RewardTrack.vue
+   - Vanilla: vanilla/RewardTrack.js (custom element `<reward-track>`, attributes `title`/`subtitle`/`progress`/`target`/`rewards` (JSON [{id,label,description,threshold,claimed}])/`claim-label`/`claimed-label`/`surface-class`; events `claim` {reward}, `select` {reward})
+283. LiveScoreboard: live match scoreboard — team badges with initials and brand colour, centred score line with dash, clock and period, status pill (live / half-time / final / scheduled), play-by-play feed with minute markers and venue footer (fires event-click {event}).
+   - React: react/LiveScoreboard.tsx
+   - Vue 3: vue/LiveScoreboard.vue
+   - Vanilla: vanilla/LiveScoreboard.js (custom element `<live-scoreboard>`, attributes `home` (JSON {name,short,color})/`away` (JSON)/`home-score`/`away-score`/`clock`/`period`/`status` ('live'|'paused'|'final'|'scheduled')/`competition`/`events` (JSON [{id,minute,text,team}])/`venue`/`empty-text`/`surface-class`; event `event-click` {event})

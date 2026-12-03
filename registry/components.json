@@ -1,8 +1,8 @@
 {
-  "version": "1.5.0",
-  "updated": "2026-12-02",
+  "version": "1.6.0",
+  "updated": "2026-12-03",
   "$comment": "awesome-ui component registry — one entry per ledger component (llms.txt 0..N). category is a single taxonomy id; tags are multi-value facet ids. Validated by tools/check_registry.py. Keep in sync with llms.txt on every new component batch.",
-  "count": 278,
+  "count": 284,
   "components": [
     {
       "n": 0,
@@ -8882,6 +8882,277 @@
         "events": [
           "add",
           "select"
+        ]
+      }
+    },
+    {
+      "n": 278,
+      "name": "AffordabilityCalculator",
+      "category": "commerce",
+      "tags": [
+        "card",
+        "form-validation",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "home affordability estimator — editable down-payment field with formatted currency, DTI-capped monthly payment, amortized loan amount and max home price, a live down-payment share row and pre-qualify CTAs (fires change {downPayment,estimate} / edit / primary {estimate} / secondary {estimate}).",
+      "aliases": [
+        "affordability calculator",
+        "home affordability",
+        "mortgage calculator",
+        "dti calculator",
+        "home buying budget",
+        "房贷计算器",
+        "购房能力",
+        "月供计算",
+        "首付",
+        "可负担性",
+        "编辑"
+      ],
+      "api": {
+        "props": [
+          "annualIncome",
+          "className",
+          "currency",
+          "disclaimer",
+          "downPayment",
+          "dtiRatio",
+          "interestRate",
+          "monthlyDebt",
+          "onChange",
+          "onEdit",
+          "onPrimary",
+          "onSecondary",
+          "primaryLabel",
+          "secondaryLabel",
+          "termYears",
+          "title"
+        ],
+        "events": [
+          "change",
+          "edit",
+          "primary",
+          "secondary"
+        ]
+      }
+    },
+    {
+      "n": 279,
+      "name": "TokenSwapPanel",
+      "category": "commerce",
+      "tags": [
+        "card",
+        "form-validation",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "pay/receive token swap panel — token capsules with chain glyphs, decimal amount input, flip control, live conversion at the quoted rate, fee rows, pay-from source chips and a review CTA (fires change {fromAmount,toAmount} / select-token {side} / swap / submit {fromAmount,toAmount,rate} / source-change {id,checked}).",
+      "aliases": [
+        "token swap panel",
+        "面板",
+        "token swap",
+        "crypto swap",
+        "currency exchange",
+        "代币兑换",
+        "币币兑换",
+        "兑换面板",
+        "手续费",
+        "汇率"
+      ],
+      "api": {
+        "props": [
+          "balance",
+          "className",
+          "ctaLabel",
+          "feePercent",
+          "fromAmount",
+          "fromToken",
+          "onChange",
+          "onSelectToken",
+          "onSourceChange",
+          "onSubmit",
+          "onSwap",
+          "rate",
+          "sources",
+          "title",
+          "toToken"
+        ],
+        "events": [
+          "change",
+          "select-token",
+          "source-change",
+          "submit",
+          "swap"
+        ]
+      }
+    },
+    {
+      "n": 280,
+      "name": "SwipeDeck",
+      "category": "primitives",
+      "tags": [
+        "drag-drop",
+        "keyboard",
+        "card",
+        "image",
+        "animated",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "stacked swipe deck — layered profile cards with the next card peeking behind, gradient initial fallback when no photo, verified badge and interest chips, pass / super-like / like controls, arrow-key shortcuts and an exhausted empty state (fires swipe {card,direction} / action {action,card} / index-change {index}).",
+      "aliases": [
+        "swipe deck",
+        "swipe cards",
+        "card deck",
+        "tinder swipe",
+        "滑动卡片",
+        "卡片滑动",
+        "左右滑动",
+        "配对卡片"
+      ],
+      "api": {
+        "props": [
+          "cards",
+          "className",
+          "emptyText",
+          "index",
+          "likeLabel",
+          "onAction",
+          "onIndexChange",
+          "onSwipe",
+          "passLabel",
+          "superLabel"
+        ],
+        "events": [
+          "action",
+          "index-change",
+          "swipe"
+        ]
+      }
+    },
+    {
+      "n": 281,
+      "name": "LeagueLeaderboard",
+      "category": "data-display",
+      "tags": [
+        "list",
+        "avatar",
+        "badge",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "ranked league table — top-3 medal colours, promotion and demotion zone separators with labels, highlighted current-user row, avatar/initial fallbacks, weekly badge, legend and row selection (fires select {row}).",
+      "aliases": [
+        "league leaderboard",
+        "league table",
+        "ranking table",
+        "排行榜",
+        "联赛榜单",
+        "晋级区",
+        "降级区",
+        "排名"
+      ],
+      "api": {
+        "props": [
+          "className",
+          "demotionCount",
+          "onSelect",
+          "promotionCount",
+          "qualifierText",
+          "rows",
+          "title"
+        ],
+        "events": [
+          "select"
+        ]
+      }
+    },
+    {
+      "n": 282,
+      "name": "RewardTrack",
+      "category": "data-display",
+      "tags": [
+        "timeline",
+        "badge",
+        "animated",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "season-pass progress track — percentage-capped bar with progress/target label, threshold-sorted milestones in claimed / claimable / locked states, claim buttons and a completion caption (fires claim {reward} / select {reward}).",
+      "aliases": [
+        "reward track",
+        "season pass",
+        "battle pass",
+        "reward milestones",
+        "奖励轨道",
+        "通行证",
+        "里程碑奖励",
+        "领取奖励",
+        "赛季进度",
+        "排序",
+        "进度"
+      ],
+      "api": {
+        "props": [
+          "claimLabel",
+          "claimedLabel",
+          "className",
+          "onClaim",
+          "onSelect",
+          "progress",
+          "rewards",
+          "subtitle",
+          "target",
+          "title"
+        ],
+        "events": [
+          "claim",
+          "select"
+        ]
+      }
+    },
+    {
+      "n": 283,
+      "name": "LiveScoreboard",
+      "category": "data-display",
+      "tags": [
+        "card",
+        "list",
+        "animated",
+        "dark-mode",
+        "aria"
+      ],
+      "desc": "live match scoreboard — team badges with initials and brand colour, centred score line with dash, clock and period, status pill (live / half-time / final / scheduled), play-by-play feed with minute markers and venue footer (fires event-click {event}).",
+      "aliases": [
+        "live scoreboard",
+        "live score",
+        "match score",
+        "game score",
+        "比分板",
+        "实时比分",
+        "赛况",
+        "赛事直播",
+        "记分牌",
+        "播放"
+      ],
+      "api": {
+        "props": [
+          "away",
+          "awayScore",
+          "className",
+          "clock",
+          "competition",
+          "emptyText",
+          "events",
+          "home",
+          "homeScore",
+          "onEventClick",
+          "period",
+          "status",
+          "venue"
+        ],
+        "events": [
+          "event-click"
         ]
       }
     }

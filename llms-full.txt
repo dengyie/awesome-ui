@@ -1,6 +1,6 @@
 # awesome-ui: full component sources
 
-> Single-file bundle of all 834 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
+> Single-file bundle of all 852 source files (React tsx/ts, Vue vue/ts, Vanilla js) for one-shot LLM ingestion.
 
 ## react\AIInlineMenu.tsx
 
@@ -1072,6 +1072,261 @@ export default function AddonPicker({
     </div>
   );
 }
+```
+
+## react\AffordabilityCalculator.tsx
+
+```tsx
+import React, { useEffect, useMemo, useState } from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface AffordabilityEstimate {
+  maxHomePrice: number;
+  maxPayment: number;
+  loanAmount: number;
+  downPayment: number;
+  downPercent: number;
+}
+
+export interface AffordabilityCalculatorProps {
+  /** Card heading; defaults to "Home affordability". */
+  title?: string;
+  /** Editable down payment amount. */
+  downPayment?: number;
+  /** Gross annual household income used for the DTI estimate. */
+  annualIncome?: number;
+  /** Recurring monthly debt obligations (car loans, cards, …). */
+  monthlyDebt?: number;
+  /** Annual interest rate in percent, e.g. 6.5. */
+  interestRate?: number;
+  termYears?: number;
+  /** Debt-to-income ceiling, e.g. 0.36. */
+  dtiRatio?: number;
+  currency?: string;
+  disclaimer?: string;
+  primaryLabel?: string;
+  secondaryLabel?: string;
+  className?: string;
+  onChange?: (downPayment: number, estimate: AffordabilityEstimate) => void;
+  onEdit?: () => void;
+  onPrimary?: (estimate: AffordabilityEstimate) => void;
+  onSecondary?: (estimate: AffordabilityEstimate) => void;
+}
+
+export const computeAffordability = ({
+  downPayment,
+  annualIncome,
+  monthlyDebt,
+  interestRate,
+  termYears,
+  dtiRatio,
+}: {
+  downPayment: number;
+  annualIncome: number;
+  monthlyDebt: number;
+  interestRate: number;
+  termYears: number;
+  dtiRatio: number;
+}): AffordabilityEstimate => {
+  const down = Math.max(0, Number.isFinite(downPayment) ? downPayment : 0);
+  const income = Math.max(0, Number.isFinite(annualIncome) ? annualIncome : 0);
+  const debt = Math.max(0, Number.isFinite(monthlyDebt) ? monthlyDebt : 0);
+  const months = Math.max(1, Math.round(termYears * 12));
+  const monthlyRate = Math.max(0, interestRate) / 1200;
+  const maxPayment = Math.max(0, (income / 12) * dtiRatio - debt);
+  const loanAmount =
+    monthlyRate === 0
+      ? maxPayment * months
+      : (maxPayment * (1 - Math.pow(1 + monthlyRate, -months))) / monthlyRate;
+  const maxHomePrice = down + loanAmount;
+  return {
+    maxHomePrice: Math.round(maxHomePrice),
+    maxPayment: Math.round(maxPayment),
+    loanAmount: Math.round(loanAmount),
+    downPayment: Math.round(down),
+    downPercent: maxHomePrice > 0 ? Math.round((down / maxHomePrice) * 100) : 0,
+  };
+};
+
+const formatMoney = (value: number, currency: string): string => {
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(value);
+  } catch {
+    return `$${Math.round(value).toLocaleString("en-US")}`;
+  }
+};
+
+/**
+ * AffordabilityCalculator - down-payment input plus a live DTI-based estimate
+ * of the maximum home price and monthly payment a buyer can afford.
+ */
+export const AffordabilityCalculator: React.FC<AffordabilityCalculatorProps> = ({
+  title = "Home affordability",
+  downPayment = 100000,
+  annualIncome = 120000,
+  monthlyDebt = 500,
+  interestRate = 6.5,
+  termYears = 30,
+  dtiRatio = 0.36,
+  currency = "USD",
+  disclaimer = "Estimates only. A lender will verify income, credit and assets.",
+  primaryLabel = "Get pre-qualified",
+  secondaryLabel = "Save preferences",
+  className = "",
+  onChange,
+  onEdit,
+  onPrimary,
+  onSecondary,
+}) => {
+  const [down, setDown] = useState<number>(downPayment);
+
+  useEffect(() => {
+    setDown(downPayment);
+  }, [downPayment]);
+
+  const estimate = useMemo(
+    () =>
+      computeAffordability({
+        downPayment: down,
+        annualIncome,
+        monthlyDebt,
+        interestRate,
+        termYears,
+        dtiRatio,
+      }),
+    [down, annualIncome, monthlyDebt, interestRate, termYears, dtiRatio]
+  );
+
+  const rows = [
+    { key: "max-home-price", label: "Max home price", value: formatMoney(estimate.maxHomePrice, currency), strong: true },
+    { key: "max-payment", label: "Max monthly payment", value: `${formatMoney(estimate.maxPayment, currency)}/mo` },
+    { key: "loan-amount", label: "Estimated loan", value: formatMoney(estimate.loanAmount, currency) },
+    {
+      key: "down-percent",
+      label: "Down payment",
+      value: `${formatMoney(estimate.downPayment, currency)} · ${estimate.downPercent}%`,
+    },
+  ];
+
+  const handleDown = (raw: string) => {
+    const next = Math.max(0, Number(raw.replace(/[^\d.]/g, "")) || 0);
+    setDown(next);
+    onChange?.(
+      next,
+      computeAffordability({
+        downPayment: next,
+        annualIncome,
+        monthlyDebt,
+        interestRate,
+        termYears,
+        dtiRatio,
+      })
+    );
+  };
+
+  return (
+    <section
+      data-affordability
+      className={`rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h3 data-affordability-title className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            {title}
+          </h3>
+          <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+            Based on your income, debts and {interestRate}% rate over {termYears} years
+          </p>
+        </div>
+        <button
+          type="button"
+          data-affordability-edit
+          onClick={() => onEdit?.()}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        >
+          <UiIcon name="sliders" size={12} />
+          Edit
+        </button>
+      </header>
+
+      <label className="mt-4 block">
+        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Down payment</span>
+        <span className="mt-1 flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-900">
+          <span aria-hidden="true" className="text-[13px] font-semibold text-zinc-400 dark:text-zinc-500">
+            {currency === "USD" ? "$" : currency}
+          </span>
+          <input
+            data-affordability-input
+            type="text"
+            inputMode="numeric"
+            value={down.toLocaleString("en-US")}
+            onChange={(event) => handleDown(event.target.value)}
+            aria-label="Down payment"
+            className="w-full bg-transparent text-[15px] font-semibold tabular-nums text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-zinc-50"
+          />
+        </span>
+      </label>
+
+      <div className="mt-4 rounded-xl border border-zinc-100 bg-zinc-50/60 px-3.5 py-1 dark:border-zinc-800 dark:bg-zinc-900/50">
+        <div className="flex items-center justify-between py-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+            What you could afford
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/50 dark:text-blue-300">
+            <UiIcon name="trending-up" size={10} />
+            {Math.round(dtiRatio * 100)}% DTI
+          </span>
+        </div>
+        <dl data-affordability-results className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          {rows.map((row) => (
+            <div key={row.key} data-affordability-row={row.key} className="flex items-baseline justify-between gap-3 py-2">
+              <dt className="text-[12px] text-zinc-500 dark:text-zinc-400">{row.label}</dt>
+              <dd
+                className={`text-right tabular-nums ${
+                  row.strong
+                    ? "text-[15px] font-bold text-zinc-900 dark:text-zinc-50"
+                    : "text-[12px] font-semibold text-zinc-700 dark:text-zinc-200"
+                }`}
+              >
+                {row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <button
+          type="button"
+          data-affordability-primary
+          onClick={() => onPrimary?.(estimate)}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+        >
+          {primaryLabel}
+          <UiIcon name="arrow-right" size={14} />
+        </button>
+        <button
+          type="button"
+          data-affordability-secondary
+          onClick={() => onSecondary?.(estimate)}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2.5 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        >
+          {secondaryLabel}
+        </button>
+      </div>
+
+      <p data-affordability-disclaimer className="mt-3 text-center text-[10px] leading-4 text-zinc-400 dark:text-zinc-500">
+        {disclaimer}
+      </p>
+    </section>
+  );
+};
+
+export default AffordabilityCalculator;
 ```
 
 ## react\AgentBuilderCard.tsx
@@ -17731,6 +17986,159 @@ export const KnowledgeDrawer: React.FC<KnowledgeDrawerProps> = ({
 };
 ```
 
+## react\LeagueLeaderboard.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface LeaderboardRow {
+  id: string;
+  name: string;
+  points: number;
+  avatar?: string;
+  you?: boolean;
+}
+
+export interface LeagueLeaderboardProps {
+  title?: string;
+  rows: LeaderboardRow[];
+  /** Number of top rows promoted to the next tier. */
+  promotionCount?: number;
+  /** Number of bottom rows demoted. */
+  demotionCount?: number;
+  qualifierText?: string;
+  className?: string;
+  onSelect?: (row: LeaderboardRow) => void;
+}
+
+const MEDALS = ["text-amber-500", "text-zinc-400", "text-amber-700"];
+
+const initialOf = (name: string): string => (name.trim().charAt(0) || "?").toUpperCase();
+
+/**
+ * LeagueLeaderboard - ranked league table with top-3 medal colors, promotion
+ * and demotion zone separators and an optional highlighted "you" row.
+ */
+export const LeagueLeaderboard: React.FC<LeagueLeaderboardProps> = ({
+  title = "League",
+  rows,
+  promotionCount = 0,
+  demotionCount = 0,
+  qualifierText,
+  className = "",
+  onSelect,
+}) => {
+  return (
+    <section
+      data-league-leaderboard
+      className={`rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      <header className="flex items-center justify-between">
+        <h3 data-league-title className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          {title}
+        </h3>
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+          <UiIcon name="zap" size={10} />
+          Weekly
+        </span>
+      </header>
+
+      {qualifierText ? (
+        <p data-league-qualifier className="mt-2 rounded-xl bg-zinc-50 px-3 py-2 text-[11px] leading-4 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+          {qualifierText}
+        </p>
+      ) : null}
+
+      <ol data-league-rows className="mt-3">
+        {rows.map((row, index) => {
+          const promoted = promotionCount > 0 && index < promotionCount;
+          const demoted = demotionCount > 0 && (index === rows.length - demotionCount || index > rows.length - demotionCount);
+          const isYou = Boolean(row.you);
+          const medal = MEDALS[index];
+          return (
+            <li
+              key={row.id}
+              data-league-row={row.id}
+              data-league-you={isYou || undefined}
+              className={`flex items-center gap-2.5 rounded-xl py-1.5 pl-1 pr-2 ${
+                isYou ? "bg-emerald-50/70 dark:bg-emerald-950/30" : ""
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`w-6 shrink-0 text-center text-[13px] font-bold tabular-nums ${
+                  index < 3 ? medal : "text-zinc-400 dark:text-zinc-500"
+                }`}
+              >
+                {index + 1}
+              </span>
+              {row.avatar ? (
+                <img
+                  src={row.avatar}
+                  alt=""
+                  className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-zinc-200 dark:ring-zinc-700"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[11px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"
+                >
+                  {initialOf(row.name)}
+                </span>
+              )}
+              <button
+                type="button"
+                data-league-name
+                onClick={() => onSelect?.(row)}
+                className={`min-w-0 flex-1 truncate text-left text-[12px] font-medium ${
+                  isYou ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-zinc-700 dark:text-zinc-200"
+                }`}
+              >
+                {row.name}
+                {isYou ? <span className="ml-1 text-[9px] font-semibold text-emerald-500">You</span> : null}
+              </button>
+              <span data-league-points className="shrink-0 text-[11px] font-semibold tabular-nums text-zinc-400 dark:text-zinc-500">
+                {row.points.toLocaleString("en-US")} XP
+              </span>
+              {promoted ? (
+                <span
+                  data-league-zone="promote"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
+                >
+                  <UiIcon name="arrow-up" size={9} />
+                  Promote
+                </span>
+              ) : null}
+              {demoted ? (
+                <span
+                  data-league-zone="demote"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-500 dark:bg-rose-950/60 dark:text-rose-400"
+                >
+                  <UiIcon name="arrow-down" size={9} />
+                  Demo
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+
+      {promotionCount > 0 || demotionCount > 0 ? (
+        <p data-league-legend className="mt-2 border-t border-zinc-100 pt-2 text-[10px] leading-4 text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">
+          {promotionCount > 0 ? <span className="text-emerald-500">↑ top {promotionCount}</span> : null}
+          {promotionCount > 0 && demotionCount > 0 ? " · " : null}
+          {demotionCount > 0 ? <span className="text-rose-400">↓ bottom {demotionCount}</span> : null}{" "}
+          move after the weekly reset.
+        </p>
+      ) : null}
+    </section>
+  );
+};
+
+export default LeagueLeaderboard;
+```
+
 ## react\LiquidGlass.tsx
 
 ```tsx
@@ -17892,6 +18300,194 @@ export const LiquidGlass: React.FC<LiquidGlassProps> = ({
     </div>
   );
 };
+```
+
+## react\LiveScoreboard.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface ScoreTeam {
+  name: string;
+  short?: string;
+  color?: string;
+}
+
+export interface ScoreEvent {
+  id: string;
+  minute: string;
+  text: string;
+  team?: "home" | "away" | "neutral";
+}
+
+export type ScoreStatus = "live" | "final" | "scheduled" | "paused";
+
+export interface LiveScoreboardProps {
+  home: ScoreTeam;
+  away: ScoreTeam;
+  homeScore: number;
+  awayScore: number;
+  clock?: string;
+  period?: string;
+  status?: ScoreStatus;
+  competition?: string;
+  events?: ScoreEvent[];
+  venue?: string;
+  emptyText?: string;
+  className?: string;
+  onEventClick?: (event: ScoreEvent) => void;
+}
+
+const STATUS_META: Record<ScoreStatus, { label: string; pill: string; dot: string }> = {
+  live: {
+    label: "Live",
+    pill: "bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400",
+    dot: "bg-rose-500",
+  },
+  paused: {
+    label: "Half-time",
+    pill: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400",
+    dot: "bg-amber-500",
+  },
+  final: {
+    label: "Final",
+    pill: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+    dot: "bg-zinc-400",
+  },
+  scheduled: {
+    label: "Scheduled",
+    pill: "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300",
+    dot: "bg-blue-500",
+  },
+};
+
+const teamInitials = (team: ScoreTeam): string =>
+  team.short || team.name.split(/\s+/).map((part) => part.charAt(0)).join("").slice(0, 3).toUpperCase();
+
+const TeamBadge = ({ team, align }: { team: ScoreTeam; align: "left" | "right" }) => (
+  <div className={`flex min-w-0 flex-1 flex-col items-center gap-1.5 ${align === "right" ? "sm:items-end" : "sm:items-start"}`}>
+    <span
+      aria-hidden="true"
+      className="flex h-11 w-11 items-center justify-center rounded-full text-[12px] font-bold text-white shadow-sm"
+      style={{ backgroundColor: team.color || "#2563eb" }}
+    >
+      {teamInitials(team)}
+    </span>
+    <span className="max-w-full truncate text-center text-[12px] font-semibold text-zinc-800 dark:text-zinc-100 sm:text-left">
+      {team.name}
+    </span>
+  </div>
+);
+
+/**
+ * LiveScoreboard - two-team score header with clock, live/final status and a
+ * chronological play-by-play feed.
+ */
+export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
+  home,
+  away,
+  homeScore,
+  awayScore,
+  clock,
+  period,
+  status = "live",
+  competition,
+  events = [],
+  venue,
+  emptyText = "No match events yet.",
+  className = "",
+  onEventClick,
+}) => {
+  const meta = STATUS_META[status];
+
+  return (
+    <section
+      data-live-scoreboard
+      data-score-status={status}
+      className={`overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      <header className="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-2.5 dark:border-zinc-800">
+        <span data-score-competition className="truncate text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+          {competition ?? "Match centre"}
+        </span>
+        <span
+          data-score-status
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${meta.pill}`}
+        >
+          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${meta.dot} ${status === "live" ? "animate-pulse" : ""}`} />
+          {meta.label}
+        </span>
+      </header>
+
+      <div data-score-board className="flex items-center gap-3 px-4 py-4">
+        <TeamBadge team={home} align="left" />
+        <div className="shrink-0 text-center">
+          <p data-score-line className="text-4xl font-bold leading-none tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
+            {homeScore}
+            <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">–</span>
+            {awayScore}
+          </p>
+          {clock || period ? (
+            <p data-score-clock className="mt-1.5 text-[11px] font-medium tabular-nums text-zinc-500 dark:text-zinc-400">
+              {[clock, period].filter(Boolean).join(" · ")}
+            </p>
+          ) : null}
+        </div>
+        <TeamBadge team={away} align="right" />
+      </div>
+
+      <div className="border-t border-zinc-100 dark:border-zinc-800">
+        <div className="flex items-center gap-1.5 px-4 pt-2.5">
+          <UiIcon name="clock" size={11} className="text-zinc-400" />
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+            Match feed
+          </span>
+        </div>
+        {events.length === 0 ? (
+          <p data-score-empty className="px-4 py-4 text-[11px] text-zinc-400 dark:text-zinc-500">
+            {emptyText}
+          </p>
+        ) : (
+          <ol data-score-events className="max-h-52 overflow-y-auto px-2 py-2">
+            {events.map((event) => {
+              const tone =
+                event.team === "home"
+                  ? "bg-blue-500"
+                  : event.team === "away"
+                    ? "bg-rose-500"
+                    : "bg-zinc-300 dark:bg-zinc-600";
+              return (
+                <li key={event.id}>
+                  <button
+                    type="button"
+                    data-score-event={event.id}
+                    onClick={() => onEventClick?.(event)}
+                    className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                  >
+                    <span data-score-minute className="w-9 shrink-0 pt-0.5 text-right text-[10px] font-semibold tabular-nums text-zinc-400 dark:text-zinc-500">
+                      {event.minute}
+                    </span>
+                    <span aria-hidden="true" className={`mt-1 h-2 w-2 shrink-0 rounded-full ${tone}`} />
+                    <span className="min-w-0 flex-1 text-[11px] leading-4 text-zinc-600 dark:text-zinc-300">{event.text}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+
+      {venue ? (
+        <footer data-score-venue className="border-t border-zinc-100 px-4 py-2 text-[10px] text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">
+          {venue}
+        </footer>
+      ) : null}
+    </section>
+  );
+};
+
+export default LiveScoreboard;
 ```
 
 ## react\LiveTailLogConsole.tsx
@@ -26458,6 +27054,169 @@ export const ReviewPhotoGallery: React.FC<ReviewPhotoGalleryProps> = ({
 export default ReviewPhotoGallery;
 ```
 
+## react\RewardTrack.tsx
+
+```tsx
+import React from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface RewardMilestone {
+  id: string;
+  label: string;
+  description?: string;
+  /** XP required to unlock the reward. */
+  threshold: number;
+  claimed?: boolean;
+}
+
+export interface RewardTrackProps {
+  title?: string;
+  subtitle?: string;
+  /** XP earned so far. */
+  progress: number;
+  /** XP needed to complete the track. */
+  target: number;
+  rewards: RewardMilestone[];
+  claimLabel?: string;
+  claimedLabel?: string;
+  className?: string;
+  onClaim?: (reward: RewardMilestone) => void;
+  onSelect?: (reward: RewardMilestone) => void;
+}
+
+/**
+ * RewardTrack - season-pass style progress bar with a vertical list of XP
+ * milestones, locked/claimable/claimed states and per-reward claim actions.
+ */
+export const RewardTrack: React.FC<RewardTrackProps> = ({
+  title = "Season pass",
+  subtitle,
+  progress,
+  target,
+  rewards,
+  claimLabel = "Claim",
+  claimedLabel = "Claimed",
+  className = "",
+  onClaim,
+  onSelect,
+}) => {
+  const safeTarget = Math.max(1, target);
+  const pct = Math.max(0, Math.min(100, Math.round((progress / safeTarget) * 100)));
+  const milestones = rewards.slice().sort((a, b) => a.threshold - b.threshold);
+
+  return (
+    <section
+      data-reward-track
+      className={`rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h3 data-reward-title className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            {title}
+          </h3>
+          {subtitle ? <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{subtitle}</p> : null}
+        </div>
+        <span
+          data-reward-progress-label
+          className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-violet-600 dark:bg-violet-950/50 dark:text-violet-300"
+        >
+          {progress.toLocaleString("en-US")} / {target.toLocaleString("en-US")} XP
+        </span>
+      </header>
+
+      <div className="mt-3">
+        <div
+          data-reward-bar
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={safeTarget}
+          aria-valuenow={Math.min(progress, safeTarget)}
+          aria-label={`${title} progress`}
+          className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
+        >
+          <span
+            className="block h-full rounded-full bg-gradient-to-r from-violet-500 to-blue-500 transition-[width] duration-300"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div className="mt-1 flex justify-between text-[9px] font-medium tabular-nums text-zinc-400 dark:text-zinc-500">
+          <span>{pct}% complete</span>
+          <span>{Math.max(0, safeTarget - progress).toLocaleString("en-US")} XP to go</span>
+        </div>
+      </div>
+
+      <ol data-reward-list className="mt-3 space-y-1">
+        {milestones.map((reward) => {
+          const unlocked = progress >= reward.threshold;
+          const claimed = Boolean(reward.claimed);
+          return (
+            <li
+              key={reward.id}
+              data-reward-item={reward.id}
+              data-reward-state={claimed ? "claimed" : unlocked ? "unlocked" : "locked"}
+              className="flex items-center gap-2.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900"
+            >
+              <span
+                aria-hidden="true"
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                  claimed
+                    ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400"
+                    : unlocked
+                      ? "bg-violet-100 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300"
+                      : "bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"
+                }`}
+              >
+                <UiIcon name={claimed ? "check" : unlocked ? "star" : "lock"} size={15} />
+              </span>
+              <button
+                type="button"
+                data-reward-name
+                onClick={() => onSelect?.(reward)}
+                className="min-w-0 flex-1 text-left"
+              >
+                <span
+                  className={`block truncate text-[12px] font-medium ${
+                    unlocked ? "text-zinc-800 dark:text-zinc-100" : "text-zinc-400 dark:text-zinc-500"
+                  }`}
+                >
+                  {reward.label}
+                </span>
+                <span className="mt-0.5 block truncate text-[10px] text-zinc-400 dark:text-zinc-500">
+                  {reward.description ?? `${reward.threshold.toLocaleString("en-US")} XP`}
+                </span>
+              </button>
+              {claimed ? (
+                <span
+                  data-reward-claimed
+                  className="shrink-0 text-[10px] font-semibold text-emerald-500 dark:text-emerald-400"
+                >
+                  {claimedLabel}
+                </span>
+              ) : unlocked ? (
+                <button
+                  type="button"
+                  data-reward-claim={reward.id}
+                  onClick={() => onClaim?.(reward)}
+                  className="shrink-0 rounded-full bg-violet-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+                >
+                  {claimLabel}
+                </button>
+              ) : (
+                <span data-reward-threshold className="shrink-0 text-[10px] font-medium tabular-nums text-zinc-400 dark:text-zinc-500">
+                  {reward.threshold.toLocaleString("en-US")} XP
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
+
+export default RewardTrack;
+```
+
 ## react\RichToolbar.tsx
 
 ```tsx
@@ -31303,6 +32062,220 @@ export default function SuccessToast({
 }
 ```
 
+## react\SwipeDeck.tsx
+
+```tsx
+import React, { useEffect, useState } from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface SwipeCard {
+  id: string;
+  name: string;
+  age?: number;
+  subtitle?: string;
+  image?: string;
+  bio?: string;
+  meta?: string[];
+  verified?: boolean;
+}
+
+export type SwipeDirection = "left" | "right" | "up";
+
+export interface SwipeDeckProps {
+  cards: SwipeCard[];
+  /** Controlled index of the top card. */
+  index?: number;
+  emptyText?: string;
+  passLabel?: string;
+  superLabel?: string;
+  likeLabel?: string;
+  className?: string;
+  onSwipe?: (card: SwipeCard, direction: SwipeDirection) => void;
+  onAction?: (action: "pass" | "like" | "superlike", card: SwipeCard) => void;
+  onIndexChange?: (index: number) => void;
+}
+
+const ACTION_DIRECTION: Record<"pass" | "like" | "superlike", SwipeDirection> = {
+  pass: "left",
+  like: "right",
+  superlike: "up",
+};
+
+const initialOf = (name: string): string => (name.trim().charAt(0) || "?").toUpperCase();
+
+/**
+ * SwipeDeck - stacked profile cards with pass / super-like / like controls,
+ * keyboard shortcuts and an exhausted empty state.
+ */
+export const SwipeDeck: React.FC<SwipeDeckProps> = ({
+  cards,
+  index,
+  emptyText = "You're all caught up. Check back later for new profiles.",
+  passLabel = "Pass",
+  superLabel = "Super like",
+  likeLabel = "Like",
+  className = "",
+  onSwipe,
+  onAction,
+  onIndexChange,
+}) => {
+  const [internal, setInternal] = useState(0);
+  const current = Math.max(0, Math.min(index ?? internal, cards.length));
+  const card = cards[current];
+  const behind = cards[current + 1];
+
+  useEffect(() => {
+    if (index === undefined) setInternal(0);
+  }, [index]);
+
+  const act = (action: "pass" | "like" | "superlike") => {
+    if (!card) return;
+    onAction?.(action, card);
+    onSwipe?.(card, ACTION_DIRECTION[action]);
+    const next = current + 1;
+    if (index === undefined) setInternal(next);
+    onIndexChange?.(next);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!card) return;
+      if (event.key === "ArrowLeft") act("pass");
+      else if (event.key === "ArrowRight") act("like");
+      else if (event.key === "ArrowUp") act("superlike");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (!card) {
+    return (
+      <section
+        data-swipe-deck
+        data-swipe-empty
+        className={`rounded-2xl border border-dashed border-zinc-200 bg-white p-8 text-center dark:border-zinc-700 dark:bg-zinc-950 ${className}`}
+      >
+        <span
+          aria-hidden="true"
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"
+        >
+          <UiIcon name="users" size={22} />
+        </span>
+        <p className="mt-3 text-[13px] font-medium text-zinc-600 dark:text-zinc-300">{emptyText}</p>
+      </section>
+    );
+  }
+
+  return (
+    <section data-swipe-deck className={`select-none ${className}`}>
+      <div className="relative h-[380px]">
+        {behind ? (
+          <article
+            aria-hidden="true"
+            data-swipe-card-behind
+            className="absolute inset-x-4 top-2 h-full origin-bottom scale-[0.96] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 opacity-70 dark:border-zinc-800 dark:bg-zinc-900"
+          >
+            {behind.image ? (
+              <img src={behind.image} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full items-center justify-center bg-gradient-to-br from-blue-500 to-violet-600 text-5xl font-bold text-white/80">
+                {initialOf(behind.name)}
+              </div>
+            )}
+          </article>
+        ) : null}
+
+        <article
+          data-swipe-card={card.id}
+          className="absolute inset-0 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          {card.image ? (
+            <img
+              src={card.image}
+              alt={card.name}
+              className="h-full w-full object-cover"
+              draggable={false}
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center bg-gradient-to-br from-blue-500 to-violet-600 text-6xl font-bold text-white/80">
+              {initialOf(card.name)}
+            </div>
+          )}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-16 text-white">
+            <p data-swipe-name className="flex items-center gap-1.5 text-xl font-bold tracking-tight">
+              {card.name}
+              {typeof card.age === "number" ? <span className="font-normal text-white/80">{card.age}</span> : null}
+              {card.verified ? (
+                <span
+                  data-swipe-verified
+                  className="inline-flex items-center gap-0.5 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-medium backdrop-blur"
+                >
+                  <UiIcon name="check" size={9} />
+                  Verified
+                </span>
+              ) : null}
+            </p>
+            {card.subtitle ? <p className="mt-0.5 text-[12px] text-white/80">{card.subtitle}</p> : null}
+            {card.bio ? <p className="mt-1.5 line-clamp-2 text-[11px] leading-4 text-white/75">{card.bio}</p> : null}
+            {card.meta?.length ? (
+              <div data-swipe-meta className="mt-2 flex flex-wrap gap-1">
+                {card.meta.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full bg-white/15 px-2 py-0.5 text-[9px] font-medium backdrop-blur"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </article>
+      </div>
+
+      <div data-swipe-actions className="mt-4 flex items-center justify-center gap-3">
+        <button
+          type="button"
+          data-swipe-action="pass"
+          onClick={() => act("pass")}
+          aria-label={passLabel}
+          title={passLabel}
+          className="flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm transition-transform hover:scale-105 hover:text-rose-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+        >
+          <UiIcon name="x" size={20} />
+        </button>
+        <button
+          type="button"
+          data-swipe-action="superlike"
+          onClick={() => act("superlike")}
+          aria-label={superLabel}
+          title={superLabel}
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-amber-500 shadow-sm transition-transform hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900"
+        >
+          <UiIcon name="star" size={18} />
+        </button>
+        <button
+          type="button"
+          data-swipe-action="like"
+          onClick={() => act("like")}
+          aria-label={likeLabel}
+          title={likeLabel}
+          className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition-transform hover:scale-105 hover:bg-blue-700"
+        >
+          <UiIcon name="check" size={22} />
+        </button>
+      </div>
+
+      <p data-swipe-counter className="mt-2 text-center text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
+        {current + 1} / {cards.length}
+      </p>
+    </section>
+  );
+};
+
+export default SwipeDeck;
+```
+
 ## react\SystemPromptEditor.tsx
 
 ```tsx
@@ -33531,6 +34504,243 @@ export default function TokenCostBreakdown({
     </div>
   );
 }
+```
+
+## react\TokenSwapPanel.tsx
+
+```tsx
+import React, { useEffect, useMemo, useState } from "react";
+import { UiIcon } from "./UiIcon";
+
+export interface SwapToken {
+  symbol: string;
+  name?: string;
+}
+
+export interface SwapSource {
+  id: string;
+  label: string;
+  checked?: boolean;
+}
+
+export interface TokenSwapPanelProps {
+  fromToken?: SwapToken;
+  toToken?: SwapToken;
+  /** How many `toToken` one `fromToken` buys. */
+  rate?: number;
+  /** Percentage fee taken from the output, e.g. 0.1. */
+  feePercent?: number;
+  fromAmount?: number;
+  /** Balance shown under the pay input. */
+  balance?: number;
+  sources?: SwapSource[];
+  title?: string;
+  ctaLabel?: string;
+  className?: string;
+  onChange?: (fromAmount: number, toAmount: number) => void;
+  onSelectToken?: (side: "from" | "to") => void;
+  onSwap?: () => void;
+  onSubmit?: (payload: { fromAmount: number; toAmount: number; rate: number }) => void;
+  onSourceChange?: (id: string, checked: boolean) => void;
+}
+
+const formatAmount = (value: number, maxDigits = 6): string =>
+  Number.isFinite(value)
+    ? value.toLocaleString("en-US", { maximumFractionDigits: maxDigits })
+    : "0";
+
+/**
+ * TokenSwapPanel - pay/receive token rows with amount inputs, flip control,
+ * live conversion at the quoted rate, fee rows and a review CTA.
+ */
+export const TokenSwapPanel: React.FC<TokenSwapPanelProps> = ({
+  fromToken = { symbol: "ETH", name: "Ethereum" },
+  toToken = { symbol: "USDC", name: "USD Coin" },
+  rate = 3245.5,
+  feePercent = 0.1,
+  fromAmount = 0,
+  balance,
+  sources = [],
+  title = "Swap",
+  ctaLabel = "Review swap",
+  className = "",
+  onChange,
+  onSelectToken,
+  onSwap,
+  onSubmit,
+  onSourceChange,
+}) => {
+  const [amount, setAmount] = useState<number>(fromAmount);
+
+  useEffect(() => {
+    setAmount(fromAmount);
+  }, [fromAmount]);
+
+  const toAmount = useMemo(
+    () => Math.max(0, amount * Math.max(0, rate) * (1 - Math.max(0, feePercent) / 100)),
+    [amount, rate, feePercent]
+  );
+
+  const feeAmount = Math.max(0, amount * Math.max(0, rate)) * (Math.max(0, feePercent) / 100);
+
+  const handleAmount = (raw: string) => {
+    const next = Math.max(0, Number(raw.replace(/[^\d.]/g, "")) || 0);
+    setAmount(next);
+    onChange?.(next, Math.max(0, next * Math.max(0, rate) * (1 - Math.max(0, feePercent) / 100)));
+  };
+
+  const tokenButton = (side: "from" | "to", token: SwapToken) => (
+    <button
+      type="button"
+      data-swap-token={side}
+      onClick={() => onSelectToken?.(side)}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+      aria-label={`Change ${side === "from" ? "pay" : "receive"} token, ${token.symbol}`}
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[9px] font-bold text-white"
+      >
+        {token.symbol.slice(0, 1)}
+      </span>
+      {token.symbol}
+      <UiIcon name="chevron-down" size={12} />
+    </button>
+  );
+
+  return (
+    <section
+      data-token-swap
+      className={`rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+    >
+      <header className="flex items-center justify-between">
+        <h3 data-swap-title className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          {title}
+        </h3>
+        <span
+          data-swap-fee-badge
+          className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium tabular-nums text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+        >
+          {feePercent}% fee
+        </span>
+      </header>
+
+      <div className="mt-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/50">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">You pay</span>
+          {typeof balance === "number" ? (
+            <span data-swap-balance className="text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
+              Balance {formatAmount(balance, 2)} {fromToken.symbol}
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-1.5 flex items-center gap-2">
+          <input
+            data-swap-input="from"
+            type="text"
+            inputMode="decimal"
+            value={amount ? String(amount) : ""}
+            placeholder="0.00"
+            onChange={(event) => handleAmount(event.target.value)}
+            aria-label={`Amount of ${fromToken.symbol} to pay`}
+            className="min-w-0 flex-1 bg-transparent text-2xl font-bold tabular-nums text-zinc-900 outline-none placeholder:text-zinc-300 dark:text-zinc-50 dark:placeholder:text-zinc-700"
+          />
+          {tokenButton("from", fromToken)}
+        </div>
+        {fromToken.name ? (
+          <p className="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">{fromToken.name}</p>
+        ) : null}
+      </div>
+
+      <div className="relative flex justify-center">
+        <button
+          type="button"
+          data-swap-flip
+          onClick={() => onSwap?.()}
+          className="absolute -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-sm transition-transform hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+          aria-label="Flip swap direction"
+        >
+          <UiIcon name="arrow-down" size={14} />
+        </button>
+      </div>
+
+      <div className="mt-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/50">
+        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">You receive</span>
+        <div className="mt-1.5 flex items-center gap-2">
+          <output
+            data-swap-output
+            className="min-w-0 flex-1 truncate text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50"
+          >
+            {amount ? formatAmount(toAmount) : "0.00"}
+          </output>
+          {tokenButton("to", toToken)}
+        </div>
+        {toToken.name ? (
+          <p className="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">{toToken.name}</p>
+        ) : null}
+      </div>
+
+      {sources.length ? (
+        <div data-swap-sources className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500">Pay from</span>
+          {sources.map((source) => {
+            const checked = Boolean(source.checked);
+            return (
+              <button
+                key={source.id}
+                type="button"
+                data-swap-source={source.id}
+                aria-pressed={checked}
+                onClick={() => onSourceChange?.(source.id, !checked)}
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium transition-colors ${
+                  checked
+                    ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400/60 dark:bg-blue-950/40 dark:text-blue-300"
+                    : "border-zinc-200 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex h-3 w-3 items-center justify-center rounded-[3px] border ${
+                    checked ? "border-blue-500 bg-blue-500 text-white" : "border-zinc-300 dark:border-zinc-600"
+                  }`}
+                >
+                  {checked ? <UiIcon name="check" size={9} /> : null}
+                </span>
+                {source.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <dl className="mt-3 space-y-1.5 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+        <div className="flex items-center justify-between">
+          <dt className="text-[11px] text-zinc-500 dark:text-zinc-400">Rate</dt>
+          <dd data-swap-rate className="text-[11px] font-medium tabular-nums text-zinc-700 dark:text-zinc-200">
+            1 {fromToken.symbol} = {formatAmount(rate, 2)} {toToken.symbol}
+          </dd>
+        </div>
+        <div className="flex items-center justify-between">
+          <dt className="text-[11px] text-zinc-500 dark:text-zinc-400">Fee ({feePercent}%)</dt>
+          <dd data-swap-fee className="text-[11px] font-medium tabular-nums text-zinc-700 dark:text-zinc-200">
+            {formatAmount(feeAmount, 4)} {toToken.symbol}
+          </dd>
+        </div>
+      </dl>
+
+      <button
+        type="button"
+        data-swap-submit
+        onClick={() => onSubmit?.({ fromAmount: amount, toAmount, rate })}
+        className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+      >
+        {ctaLabel}
+      </button>
+    </section>
+  );
+};
+
+export default TokenSwapPanel;
 ```
 
 ## react\ToolApprovalCard.tsx
@@ -38645,6 +39855,247 @@ const toggle = (option: AddonOption) => {
     </div>
   </div>
 </template>
+```
+
+## vue\AffordabilityCalculator.vue
+
+```vue
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import UiIcon from "./UiIcon.vue";
+
+interface Props {
+  title?: string;
+  downPayment?: number;
+  annualIncome?: number;
+  monthlyDebt?: number;
+  interestRate?: number;
+  termYears?: number;
+  dtiRatio?: number;
+  currency?: string;
+  disclaimer?: string;
+  primaryLabel?: string;
+  secondaryLabel?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  title: "Home affordability",
+  downPayment: 100000,
+  annualIncome: 120000,
+  monthlyDebt: 500,
+  interestRate: 6.5,
+  termYears: 30,
+  dtiRatio: 0.36,
+  currency: "USD",
+  disclaimer: "Estimates only. A lender will verify income, credit and assets.",
+  primaryLabel: "Get pre-qualified",
+  secondaryLabel: "Save preferences",
+});
+
+const emit = defineEmits<{
+  (event: "change", downPayment: number, estimate: AffordabilityEstimate): void;
+  (event: "edit"): void;
+  (event: "primary", estimate: AffordabilityEstimate): void;
+  (event: "secondary", estimate: AffordabilityEstimate): void;
+}>();
+
+interface AffordabilityEstimate {
+  maxHomePrice: number;
+  maxPayment: number;
+  loanAmount: number;
+  downPayment: number;
+  downPercent: number;
+}
+
+const down = ref<number>(props.downPayment);
+
+watch(
+  () => props.downPayment,
+  (value) => {
+    down.value = value;
+  }
+);
+
+const estimate = computed<AffordabilityEstimate>(() => {
+  const downValue = Math.max(0, Number.isFinite(down.value) ? down.value : 0);
+  const income = Math.max(0, Number.isFinite(props.annualIncome) ? props.annualIncome : 0);
+  const debt = Math.max(0, Number.isFinite(props.monthlyDebt) ? props.monthlyDebt : 0);
+  const months = Math.max(1, Math.round(props.termYears * 12));
+  const monthlyRate = Math.max(0, props.interestRate) / 1200;
+  const maxPayment = Math.max(0, (income / 12) * props.dtiRatio - debt);
+  const loanAmount =
+    monthlyRate === 0
+      ? maxPayment * months
+      : (maxPayment * (1 - Math.pow(1 + monthlyRate, -months))) / monthlyRate;
+  const maxHomePrice = downValue + loanAmount;
+  return {
+    maxHomePrice: Math.round(maxHomePrice),
+    maxPayment: Math.round(maxPayment),
+    loanAmount: Math.round(loanAmount),
+    downPayment: Math.round(downValue),
+    downPercent: maxHomePrice > 0 ? Math.round((downValue / maxHomePrice) * 100) : 0,
+  };
+});
+
+const formatMoney = (value: number): string => {
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: props.currency,
+      maximumFractionDigits: 0,
+    }).format(value);
+  } catch {
+    return `$${Math.round(value).toLocaleString("en-US")}`;
+  }
+};
+
+const rows = computed(() => [
+  { key: "max-home-price", label: "Max home price", value: formatMoney(estimate.value.maxHomePrice), strong: true },
+  { key: "max-payment", label: "Max monthly payment", value: `${formatMoney(estimate.value.maxPayment)}/mo`, strong: false },
+  { key: "loan-amount", label: "Estimated loan", value: formatMoney(estimate.value.loanAmount), strong: false },
+  {
+    key: "down-percent",
+    label: "Down payment",
+    value: `${formatMoney(estimate.value.downPayment)} · ${estimate.value.downPercent}%`,
+    strong: false,
+  },
+]);
+
+const downDisplay = computed(() => down.value.toLocaleString("en-US"));
+
+const handleInput = (event: Event) => {
+  const target = event.target as HTMLInputElement | null;
+  if (target) handleDown(target.value);
+};
+
+const handleDown = (raw: string) => {
+  const next = Math.max(0, Number(raw.replace(/[^\d.]/g, "")) || 0);
+  down.value = next;
+  const fresh = {
+    ...estimate.value,
+  };
+  // Recompute with the new value before emitting so listeners see fresh numbers.
+  const months = Math.max(1, Math.round(props.termYears * 12));
+  const monthlyRate = Math.max(0, props.interestRate) / 1200;
+  const maxPayment = Math.max(0, (props.annualIncome / 12) * props.dtiRatio - props.monthlyDebt);
+  const loanAmount =
+    monthlyRate === 0
+      ? maxPayment * months
+      : (maxPayment * (1 - Math.pow(1 + monthlyRate, -months))) / monthlyRate;
+  const maxHomePrice = next + loanAmount;
+  fresh.maxHomePrice = Math.round(maxHomePrice);
+  fresh.maxPayment = Math.round(maxPayment);
+  fresh.loanAmount = Math.round(loanAmount);
+  fresh.downPayment = Math.round(next);
+  fresh.downPercent = maxHomePrice > 0 ? Math.round((next / maxHomePrice) * 100) : 0;
+  emit("change", next, fresh);
+};
+</script>
+
+<template>
+  <section
+    data-affordability
+    class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+  >
+    <header class="flex items-start justify-between gap-3">
+      <div>
+        <h3 data-affordability-title class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          {{ title }}
+        </h3>
+        <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          Based on your income, debts and {{ interestRate }}% rate over {{ termYears }} years
+        </p>
+      </div>
+      <button
+        type="button"
+        data-affordability-edit
+        class="inline-flex shrink-0 items-center gap-1 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        @click="emit('edit')"
+      >
+        <UiIcon name="sliders" :size="12" />
+        Edit
+      </button>
+    </header>
+
+    <label class="mt-4 block">
+      <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Down payment</span>
+      <span
+        class="mt-1 flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-900"
+      >
+        <span aria-hidden="true" class="text-[13px] font-semibold text-zinc-400 dark:text-zinc-500">
+          {{ currency === "USD" ? "$" : currency }}
+        </span>
+        <input
+          data-affordability-input
+          type="text"
+          inputmode="numeric"
+          :value="downDisplay"
+          aria-label="Down payment"
+          class="w-full bg-transparent text-[15px] font-semibold tabular-nums text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-zinc-50"
+          @input="handleInput"
+        />
+      </span>
+    </label>
+
+    <div class="mt-4 rounded-xl border border-zinc-100 bg-zinc-50/60 px-3.5 py-1 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <div class="flex items-center justify-between py-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+          What you could afford
+        </span>
+        <span
+          class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/50 dark:text-blue-300"
+        >
+          <UiIcon name="trending-up" :size="10" />
+          {{ Math.round(dtiRatio * 100) }}% DTI
+        </span>
+      </div>
+      <dl data-affordability-results class="divide-y divide-zinc-100 dark:divide-zinc-800">
+        <div
+          v-for="row in rows"
+          :key="row.key"
+          :data-affordability-row="row.key"
+          class="flex items-baseline justify-between gap-3 py-2"
+        >
+          <dt class="text-[12px] text-zinc-500 dark:text-zinc-400">{{ row.label }}</dt>
+          <dd
+            class="text-right tabular-nums"
+            :class="row.strong ? 'text-[15px] font-bold text-zinc-900 dark:text-zinc-50' : 'text-[12px] font-semibold text-zinc-700 dark:text-zinc-200'"
+          >
+            {{ row.value }}
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="mt-4 grid gap-2 sm:grid-cols-2">
+      <button
+        type="button"
+        data-affordability-primary
+        class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+        @click="emit('primary', estimate)"
+      >
+        {{ primaryLabel }}
+        <UiIcon name="arrow-right" :size="14" />
+      </button>
+      <button
+        type="button"
+        data-affordability-secondary
+        class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2.5 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        @click="emit('secondary', estimate)"
+      >
+        {{ secondaryLabel }}
+      </button>
+    </div>
+
+    <p data-affordability-disclaimer class="mt-3 text-center text-[10px] leading-4 text-zinc-400 dark:text-zinc-500">
+      {{ disclaimer }}
+    </p>
+  </section>
+</template>
+
+<script lang="ts">
+export default { name: "AffordabilityCalculator" };
+</script>
 ```
 
 ## vue\AgentBuilderCard.vue
@@ -52852,6 +54303,151 @@ const emit = defineEmits<{
 </template>
 ```
 
+## vue\LeagueLeaderboard.vue
+
+```vue
+<script setup lang="ts">
+import UiIcon from "./UiIcon.vue";
+
+interface LeaderboardRow {
+  id: string;
+  name: string;
+  points: number;
+  avatar?: string;
+  you?: boolean;
+}
+
+interface Props {
+  title?: string;
+  rows: LeaderboardRow[];
+  promotionCount?: number;
+  demotionCount?: number;
+  qualifierText?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  title: "League",
+  promotionCount: 0,
+  demotionCount: 0,
+  qualifierText: undefined,
+});
+
+const emit = defineEmits<{
+  (event: "select", row: LeaderboardRow): void;
+}>();
+
+const MEDALS = ["text-amber-500", "text-zinc-400", "text-amber-700"];
+
+const initialOf = (name: string): string => (name.trim().charAt(0) || "?").toUpperCase();
+
+const formatPoints = (points: number): string => points.toLocaleString("en-US");
+
+const zoneOf = (index: number, length: number): "promote" | "demote" | "" => {
+  if (props.promotionCount > 0 && index < props.promotionCount) return "promote";
+  if (props.demotionCount > 0 && index >= length - props.demotionCount) return "demote";
+  return "";
+};
+</script>
+
+<template>
+  <section
+    data-league-leaderboard
+    class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950"
+  >
+    <header class="flex items-center justify-between">
+      <h3 data-league-title class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        {{ title }}
+      </h3>
+      <span
+        class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400"
+      >
+        <UiIcon name="zap" :size="10" />
+        Weekly
+      </span>
+    </header>
+
+    <p
+      v-if="qualifierText"
+      data-league-qualifier
+      class="mt-2 rounded-xl bg-zinc-50 px-3 py-2 text-[11px] leading-4 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
+    >
+      {{ qualifierText }}
+    </p>
+
+    <ol data-league-rows class="mt-3">
+      <li
+        v-for="(row, index) in rows"
+        :key="row.id"
+        :data-league-row="row.id"
+        :data-league-you="row.you ? '' : undefined"
+        class="flex items-center gap-2.5 rounded-xl py-1.5 pl-1 pr-2"
+        :class="row.you ? 'bg-emerald-50/70 dark:bg-emerald-950/30' : ''"
+      >
+        <span
+          aria-hidden="true"
+          class="w-6 shrink-0 text-center text-[13px] font-bold tabular-nums"
+          :class="index < 3 ? MEDALS[index] : 'text-zinc-400 dark:text-zinc-500'"
+        >
+          {{ index + 1 }}
+        </span>
+        <img v-if="row.avatar" :src="row.avatar" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-zinc-200 dark:ring-zinc-700" />
+        <span
+          v-else
+          aria-hidden="true"
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[11px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"
+        >
+          {{ initialOf(row.name) }}
+        </span>
+        <button
+          type="button"
+          data-league-name
+          class="min-w-0 flex-1 truncate text-left text-[12px] font-medium"
+          :class="row.you ? 'font-semibold text-emerald-700 dark:text-emerald-300' : 'text-zinc-700 dark:text-zinc-200'"
+          @click="emit('select', row)"
+        >
+          {{ row.name }}
+          <span v-if="row.you" class="ml-1 text-[9px] font-semibold text-emerald-500">You</span>
+        </button>
+        <span data-league-points class="shrink-0 text-[11px] font-semibold tabular-nums text-zinc-400 dark:text-zinc-500">
+          {{ formatPoints(row.points) }} XP
+        </span>
+        <span
+          v-if="zoneOf(index, rows.length) === 'promote'"
+          data-league-zone="promote"
+          class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
+        >
+          <UiIcon name="arrow-up" :size="9" />
+          Promote
+        </span>
+        <span
+          v-else-if="zoneOf(index, rows.length) === 'demote'"
+          data-league-zone="demote"
+          class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-500 dark:bg-rose-950/60 dark:text-rose-400"
+        >
+          <UiIcon name="arrow-down" :size="9" />
+          Demo
+        </span>
+      </li>
+    </ol>
+
+    <p
+      v-if="promotionCount > 0 || demotionCount > 0"
+      data-league-legend
+      class="mt-2 border-t border-zinc-100 pt-2 text-[10px] leading-4 text-zinc-400 dark:border-zinc-800 dark:text-zinc-500"
+    >
+      <span v-if="promotionCount > 0" class="text-emerald-500">↑ top {{ promotionCount }}</span>
+      <template v-if="promotionCount > 0 && demotionCount > 0"> · </template>
+      <span v-if="demotionCount > 0" class="text-rose-400">↓ bottom {{ demotionCount }}</span>
+      move after the weekly reset.
+    </p>
+  </section>
+</template>
+
+<script lang="ts">
+export default { name: "LeagueLeaderboard" };
+</script>
+```
+
 ## vue\LiquidGlass.vue
 
 ```vue
@@ -53008,6 +54604,194 @@ const glareStyle = computed(() => {
     mixBlendMode: "overlay" as const,
   };
 });
+</script>
+```
+
+## vue\LiveScoreboard.vue
+
+```vue
+<script setup lang="ts">
+import { computed } from "vue";
+import UiIcon from "./UiIcon.vue";
+
+interface ScoreTeam {
+  name: string;
+  short?: string;
+  color?: string;
+}
+
+interface ScoreEvent {
+  id: string;
+  minute: string;
+  text: string;
+  team?: "home" | "away" | "neutral";
+}
+
+type ScoreStatus = "live" | "final" | "scheduled" | "paused";
+
+interface Props {
+  home: ScoreTeam;
+  away: ScoreTeam;
+  homeScore: number;
+  awayScore: number;
+  clock?: string;
+  period?: string;
+  status?: ScoreStatus;
+  competition?: string;
+  events?: ScoreEvent[];
+  venue?: string;
+  emptyText?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  clock: undefined,
+  period: undefined,
+  status: "live",
+  competition: undefined,
+  events: () => [],
+  venue: undefined,
+  emptyText: "No match events yet.",
+});
+
+const emit = defineEmits<{
+  (event: "event-click", item: ScoreEvent): void;
+}>();
+
+const STATUS_META: Record<ScoreStatus, { label: string; pill: string; dot: string }> = {
+  live: {
+    label: "Live",
+    pill: "bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400",
+    dot: "bg-rose-500",
+  },
+  paused: {
+    label: "Half-time",
+    pill: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400",
+    dot: "bg-amber-500",
+  },
+  final: {
+    label: "Final",
+    pill: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+    dot: "bg-zinc-400",
+  },
+  scheduled: {
+    label: "Scheduled",
+    pill: "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300",
+    dot: "bg-blue-500",
+  },
+};
+
+const meta = computed(() => STATUS_META[props.status]);
+const clockLine = computed(() => [props.clock, props.period].filter(Boolean).join(" · "));
+
+const teamInitials = (team: ScoreTeam): string =>
+  team.short || team.name.split(/\s+/).map((part) => part.charAt(0)).join("").slice(0, 3).toUpperCase();
+
+const toneOf = (event: ScoreEvent): string =>
+  event.team === "home" ? "bg-blue-500" : event.team === "away" ? "bg-rose-500" : "bg-zinc-300 dark:bg-zinc-600";
+</script>
+
+<template>
+  <section
+    data-live-scoreboard
+    :data-score-status="status"
+    class="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
+  >
+    <header class="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-2.5 dark:border-zinc-800">
+      <span
+        data-score-competition
+        class="truncate text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500"
+      >
+        {{ competition || "Match centre" }}
+      </span>
+      <span
+        data-score-status
+        class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+        :class="meta.pill"
+      >
+        <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full" :class="[meta.dot, status === 'live' ? 'animate-pulse' : '']" />
+        {{ meta.label }}
+      </span>
+    </header>
+
+    <div data-score-board class="flex items-center gap-3 px-4 py-4">
+      <div class="flex min-w-0 flex-1 flex-col items-center gap-1.5 sm:items-start">
+        <span
+          aria-hidden="true"
+          class="flex h-11 w-11 items-center justify-center rounded-full text-[12px] font-bold text-white shadow-sm"
+          :style="{ backgroundColor: home.color || '#2563eb' }"
+        >
+          {{ teamInitials(home) }}
+        </span>
+        <span class="max-w-full truncate text-center text-[12px] font-semibold text-zinc-800 dark:text-zinc-100 sm:text-left">
+          {{ home.name }}
+        </span>
+      </div>
+
+      <div class="shrink-0 text-center">
+        <p data-score-line class="text-4xl font-bold leading-none tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
+          {{ homeScore }}<span class="mx-1.5 text-zinc-300 dark:text-zinc-600">–</span>{{ awayScore }}
+        </p>
+        <p
+          v-if="clockLine"
+          data-score-clock
+          class="mt-1.5 text-[11px] font-medium tabular-nums text-zinc-500 dark:text-zinc-400"
+        >
+          {{ clockLine }}
+        </p>
+      </div>
+
+      <div class="flex min-w-0 flex-1 flex-col items-center gap-1.5 sm:items-end">
+        <span
+          aria-hidden="true"
+          class="flex h-11 w-11 items-center justify-center rounded-full text-[12px] font-bold text-white shadow-sm"
+          :style="{ backgroundColor: away.color || '#e11d48' }"
+        >
+          {{ teamInitials(away) }}
+        </span>
+        <span class="max-w-full truncate text-center text-[12px] font-semibold text-zinc-800 dark:text-zinc-100 sm:text-right">
+          {{ away.name }}
+        </span>
+      </div>
+    </div>
+
+    <div class="border-t border-zinc-100 dark:border-zinc-800">
+      <div class="flex items-center gap-1.5 px-4 pt-2.5">
+        <UiIcon name="clock" :size="11" class="text-zinc-400" />
+        <span class="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">Match feed</span>
+      </div>
+      <p v-if="events.length === 0" data-score-empty class="px-4 py-4 text-[11px] text-zinc-400 dark:text-zinc-500">
+        {{ emptyText }}
+      </p>
+      <ol v-else data-score-events class="max-h-52 overflow-y-auto px-2 py-2">
+        <li v-for="item in events" :key="item.id">
+          <button
+            type="button"
+            :data-score-event="item.id"
+            class="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900"
+            @click="emit('event-click', item)"
+          >
+            <span data-score-minute class="w-9 shrink-0 pt-0.5 text-right text-[10px] font-semibold tabular-nums text-zinc-400 dark:text-zinc-500">
+              {{ item.minute }}
+            </span>
+            <span aria-hidden="true" class="mt-1 h-2 w-2 shrink-0 rounded-full" :class="toneOf(item)" />
+            <span class="min-w-0 flex-1 text-[11px] leading-4 text-zinc-600 dark:text-zinc-300">{{ item.text }}</span>
+          </button>
+        </li>
+      </ol>
+    </div>
+
+    <footer
+      v-if="venue"
+      data-score-venue
+      class="border-t border-zinc-100 px-4 py-2 text-[10px] text-zinc-400 dark:border-zinc-800 dark:text-zinc-500"
+    >
+      {{ venue }}
+    </footer>
+  </section>
+</template>
+
+<script lang="ts">
+export default { name: "LiveScoreboard" };
 </script>
 ```
 
@@ -60591,6 +62375,160 @@ const Stars = (starProps: { value: number; size?: number }) =>
 </script>
 ```
 
+## vue\RewardTrack.vue
+
+```vue
+<script setup lang="ts">
+import { computed } from "vue";
+import UiIcon from "./UiIcon.vue";
+
+interface RewardMilestone {
+  id: string;
+  label: string;
+  description?: string;
+  threshold: number;
+  claimed?: boolean;
+}
+
+interface Props {
+  title?: string;
+  subtitle?: string;
+  progress: number;
+  target: number;
+  rewards: RewardMilestone[];
+  claimLabel?: string;
+  claimedLabel?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  title: "Season pass",
+  subtitle: undefined,
+  claimLabel: "Claim",
+  claimedLabel: "Claimed",
+});
+
+const emit = defineEmits<{
+  (event: "claim", reward: RewardMilestone): void;
+  (event: "select", reward: RewardMilestone): void;
+}>();
+
+const safeTarget = computed(() => Math.max(1, props.target));
+const pct = computed(() => Math.max(0, Math.min(100, Math.round((props.progress / safeTarget.value) * 100))));
+const remaining = computed(() => Math.max(0, safeTarget.value - props.progress));
+const milestones = computed(() => props.rewards.slice().sort((a, b) => a.threshold - b.threshold));
+
+const stateOf = (reward: RewardMilestone): "claimed" | "unlocked" | "locked" => {
+  if (reward.claimed) return "claimed";
+  return props.progress >= reward.threshold ? "unlocked" : "locked";
+};
+
+const formatInt = (value: number): string => value.toLocaleString("en-US");
+</script>
+
+<template>
+  <section
+    data-reward-track
+    class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950"
+  >
+    <header class="flex items-start justify-between gap-3">
+      <div>
+        <h3 data-reward-title class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          {{ title }}
+        </h3>
+        <p v-if="subtitle" class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{{ subtitle }}</p>
+      </div>
+      <span
+        data-reward-progress-label
+        class="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-violet-600 dark:bg-violet-950/50 dark:text-violet-300"
+      >
+        {{ formatInt(progress) }} / {{ formatInt(target) }} XP
+      </span>
+    </header>
+
+    <div class="mt-3">
+      <div
+        data-reward-bar
+        role="progressbar"
+        :aria-valuemin="0"
+        :aria-valuemax="safeTarget"
+        :aria-valuenow="Math.min(progress, safeTarget)"
+        :aria-label="`${title} progress`"
+        class="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
+      >
+        <span
+          class="block h-full rounded-full bg-gradient-to-r from-violet-500 to-blue-500 transition-[width] duration-300"
+          :style="{ width: `${pct}%` }"
+        />
+      </div>
+      <div class="mt-1 flex justify-between text-[9px] font-medium tabular-nums text-zinc-400 dark:text-zinc-500">
+        <span>{{ pct }}% complete</span>
+        <span>{{ formatInt(remaining) }} XP to go</span>
+      </div>
+    </div>
+
+    <ol data-reward-list class="mt-3 space-y-1">
+      <li
+        v-for="reward in milestones"
+        :key="reward.id"
+        :data-reward-item="reward.id"
+        :data-reward-state="stateOf(reward)"
+        class="flex items-center gap-2.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900"
+      >
+        <span
+          aria-hidden="true"
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+          :class="stateOf(reward) === 'claimed'
+            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
+            : stateOf(reward) === 'unlocked'
+              ? 'bg-violet-100 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300'
+              : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500'"
+        >
+          <UiIcon :name="stateOf(reward) === 'claimed' ? 'check' : stateOf(reward) === 'unlocked' ? 'star' : 'lock'" :size="15" />
+        </span>
+        <button type="button" data-reward-name class="min-w-0 flex-1 text-left" @click="emit('select', reward)">
+          <span
+            class="block truncate text-[12px] font-medium"
+            :class="stateOf(reward) === 'locked' ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-100'"
+          >
+            {{ reward.label }}
+          </span>
+          <span class="mt-0.5 block truncate text-[10px] text-zinc-400 dark:text-zinc-500">
+            {{ reward.description || `${formatInt(reward.threshold)} XP` }}
+          </span>
+        </button>
+        <span
+          v-if="stateOf(reward) === 'claimed'"
+          data-reward-claimed
+          class="shrink-0 text-[10px] font-semibold text-emerald-500 dark:text-emerald-400"
+        >
+          {{ claimedLabel }}
+        </span>
+        <button
+          v-else-if="stateOf(reward) === 'unlocked'"
+          type="button"
+          :data-reward-claim="reward.id"
+          class="shrink-0 rounded-full bg-violet-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+          @click="emit('claim', reward)"
+        >
+          {{ claimLabel }}
+        </button>
+        <span
+          v-else
+          data-reward-threshold
+          class="shrink-0 text-[10px] font-medium tabular-nums text-zinc-400 dark:text-zinc-500"
+        >
+          {{ formatInt(reward.threshold) }} XP
+        </span>
+      </li>
+    </ol>
+  </section>
+</template>
+
+<script lang="ts">
+export default { name: "RewardTrack" };
+</script>
+```
+
 ## vue\RichToolbar.vue
 
 ```vue
@@ -64755,6 +66693,210 @@ watch(
 </script>
 ```
 
+## vue\SwipeDeck.vue
+
+```vue
+<script setup lang="ts">
+import { computed, ref, watch, onMounted, onUnmounted } from "vue";
+import UiIcon from "./UiIcon.vue";
+
+interface SwipeCard {
+  id: string;
+  name: string;
+  age?: number;
+  subtitle?: string;
+  image?: string;
+  bio?: string;
+  meta?: string[];
+  verified?: boolean;
+}
+
+type SwipeDirection = "left" | "right" | "up";
+
+interface Props {
+  cards: SwipeCard[];
+  index?: number;
+  emptyText?: string;
+  passLabel?: string;
+  superLabel?: string;
+  likeLabel?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  index: undefined,
+  emptyText: "You're all caught up. Check back later for new profiles.",
+  passLabel: "Pass",
+  superLabel: "Super like",
+  likeLabel: "Like",
+});
+
+const emit = defineEmits<{
+  (event: "swipe", card: SwipeCard, direction: SwipeDirection): void;
+  (event: "action", action: "pass" | "like" | "superlike", card: SwipeCard): void;
+  (event: "index-change", index: number): void;
+}>();
+
+const internal = ref(0);
+
+watch(
+  () => props.index,
+  () => {
+    if (props.index === undefined) internal.value = 0;
+  }
+);
+
+const current = computed(() => Math.max(0, Math.min(props.index ?? internal.value, props.cards.length)));
+const card = computed(() => props.cards[current.value]);
+const behind = computed(() => props.cards[current.value + 1]);
+
+const initialOf = (name: string): string => (name.trim().charAt(0) || "?").toUpperCase();
+
+const ACTION_DIRECTION: Record<"pass" | "like" | "superlike", SwipeDirection> = {
+  pass: "left",
+  like: "right",
+  superlike: "up",
+};
+
+const act = (action: "pass" | "like" | "superlike") => {
+  const target = card.value;
+  if (!target) return;
+  emit("action", action, target);
+  emit("swipe", target, ACTION_DIRECTION[action]);
+  const next = current.value + 1;
+  if (props.index === undefined) internal.value = next;
+  emit("index-change", next);
+};
+
+const onKey = (event: KeyboardEvent) => {
+  if (!card.value) return;
+  if (event.key === "ArrowLeft") act("pass");
+  else if (event.key === "ArrowRight") act("like");
+  else if (event.key === "ArrowUp") act("superlike");
+};
+
+onMounted(() => window.addEventListener("keydown", onKey));
+onUnmounted(() => window.removeEventListener("keydown", onKey));
+</script>
+
+<template>
+  <section
+    v-if="card"
+    data-swipe-deck
+    class="select-none"
+  >
+    <div class="relative h-[380px]">
+      <article
+        v-if="behind"
+        aria-hidden="true"
+        data-swipe-card-behind
+        class="absolute inset-x-4 top-2 h-full origin-bottom scale-[0.96] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 opacity-70 dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <img v-if="behind.image" :src="behind.image" alt="" class="h-full w-full object-cover" />
+        <div
+          v-else
+          class="flex h-full items-center justify-center bg-gradient-to-br from-blue-500 to-violet-600 text-5xl font-bold text-white/80"
+        >
+          {{ initialOf(behind.name) }}
+        </div>
+      </article>
+
+      <article
+        :data-swipe-card="card.id"
+        class="absolute inset-0 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <img v-if="card.image" :src="card.image" :alt="card.name" draggable="false" class="h-full w-full object-cover" />
+        <div
+          v-else
+          class="flex h-full items-center justify-center bg-gradient-to-br from-blue-500 to-violet-600 text-6xl font-bold text-white/80"
+        >
+          {{ initialOf(card.name) }}
+        </div>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-16 text-white">
+          <p data-swipe-name class="flex items-center gap-1.5 text-xl font-bold tracking-tight">
+            {{ card.name }}
+            <span v-if="typeof card.age === 'number'" class="font-normal text-white/80">{{ card.age }}</span>
+            <span
+              v-if="card.verified"
+              data-swipe-verified
+              class="inline-flex items-center gap-0.5 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-medium backdrop-blur"
+            >
+              <UiIcon name="check" :size="9" />
+              Verified
+            </span>
+          </p>
+          <p v-if="card.subtitle" class="mt-0.5 text-[12px] text-white/80">{{ card.subtitle }}</p>
+          <p v-if="card.bio" class="mt-1.5 line-clamp-2 text-[11px] leading-4 text-white/75">{{ card.bio }}</p>
+          <div v-if="card.meta" data-swipe-meta class="mt-2 flex flex-wrap gap-1">
+            <span
+              v-for="tag in card.meta"
+              :key="tag"
+              class="rounded-full bg-white/15 px-2 py-0.5 text-[9px] font-medium backdrop-blur"
+            >
+              {{ tag }}
+            </span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div data-swipe-actions class="mt-4 flex items-center justify-center gap-3">
+      <button
+        type="button"
+        data-swipe-action="pass"
+        :aria-label="passLabel"
+        :title="passLabel"
+        class="flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm transition-transform hover:scale-105 hover:text-rose-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+        @click="act('pass')"
+      >
+        <UiIcon name="x" :size="20" />
+      </button>
+      <button
+        type="button"
+        data-swipe-action="superlike"
+        :aria-label="superLabel"
+        :title="superLabel"
+        class="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-amber-500 shadow-sm transition-transform hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900"
+        @click="act('superlike')"
+      >
+        <UiIcon name="star" :size="18" />
+      </button>
+      <button
+        type="button"
+        data-swipe-action="like"
+        :aria-label="likeLabel"
+        :title="likeLabel"
+        class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition-transform hover:scale-105 hover:bg-blue-700"
+        @click="act('like')"
+      >
+        <UiIcon name="check" :size="22" />
+      </button>
+    </div>
+
+    <p data-swipe-counter class="mt-2 text-center text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
+      {{ current + 1 }} / {{ cards.length }}
+    </p>
+  </section>
+  <section
+    v-else
+    data-swipe-deck
+    data-swipe-empty
+    class="rounded-2xl border border-dashed border-zinc-200 bg-white p-8 text-center dark:border-zinc-700 dark:bg-zinc-950"
+  >
+    <span
+      aria-hidden="true"
+      class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"
+    >
+      <UiIcon name="users" :size="22" />
+    </span>
+    <p class="mt-3 text-[13px] font-medium text-zinc-600 dark:text-zinc-300">{{ emptyText }}</p>
+  </section>
+</template>
+
+<script lang="ts">
+export default { name: "SwipeDeck" };
+</script>
+```
+
 ## vue\SystemPromptEditor.vue
 
 ```vue
@@ -66656,6 +68798,246 @@ const percent =
     </div>
   </div>
 </template>
+```
+
+## vue\TokenSwapPanel.vue
+
+```vue
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import UiIcon from "./UiIcon.vue";
+
+interface SwapToken {
+  symbol: string;
+  name?: string;
+}
+
+interface SwapSource {
+  id: string;
+  label: string;
+  checked?: boolean;
+}
+
+interface Props {
+  fromToken?: SwapToken;
+  toToken?: SwapToken;
+  rate?: number;
+  feePercent?: number;
+  fromAmount?: number;
+  balance?: number;
+  sources?: SwapSource[];
+  title?: string;
+  ctaLabel?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  fromToken: () => ({ symbol: "ETH", name: "Ethereum" }),
+  toToken: () => ({ symbol: "USDC", name: "USD Coin" }),
+  rate: 3245.5,
+  feePercent: 0.1,
+  fromAmount: 0,
+  sources: () => [],
+  title: "Swap",
+  ctaLabel: "Review swap",
+});
+
+const emit = defineEmits<{
+  (event: "change", fromAmount: number, toAmount: number): void;
+  (event: "select-token", side: "from" | "to"): void;
+  (event: "swap"): void;
+  (event: "submit", payload: { fromAmount: number; toAmount: number; rate: number }): void;
+  (event: "source-change", id: string, checked: boolean): void;
+}>();
+
+const amount = ref<number>(props.fromAmount);
+
+watch(
+  () => props.fromAmount,
+  (value) => {
+    amount.value = value;
+  }
+);
+
+const toAmount = computed(() =>
+  Math.max(0, amount.value * Math.max(0, props.rate) * (1 - Math.max(0, props.feePercent) / 100))
+);
+
+const feeAmount = computed(() => Math.max(0, amount.value * Math.max(0, props.rate)) * (Math.max(0, props.feePercent) / 100));
+
+const formatAmount = (value: number, maxDigits = 6): string =>
+  Number.isFinite(value) ? value.toLocaleString("en-US", { maximumFractionDigits: maxDigits }) : "0";
+
+const handleInput = (event: Event) => {
+  const target = event.target as HTMLInputElement | null;
+  if (!target) return;
+  const next = Math.max(0, Number(target.value.replace(/[^\d.]/g, "")) || 0);
+  amount.value = next;
+  emit(
+    "change",
+    next,
+    Math.max(0, next * Math.max(0, props.rate) * (1 - Math.max(0, props.feePercent) / 100))
+  );
+};
+
+const submit = () => {
+  emit("submit", { fromAmount: amount.value, toAmount: toAmount.value, rate: props.rate });
+};
+</script>
+
+<template>
+  <section
+    data-token-swap
+    class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950"
+  >
+    <header class="flex items-center justify-between">
+      <h3 data-swap-title class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        {{ title }}
+      </h3>
+      <span
+        data-swap-fee-badge
+        class="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium tabular-nums text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+      >
+        {{ feePercent }}% fee
+      </span>
+    </header>
+
+    <div class="mt-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">You pay</span>
+        <span
+          v-if="typeof balance === 'number'"
+          data-swap-balance
+          class="text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500"
+        >
+          Balance {{ formatAmount(balance, 2) }} {{ fromToken.symbol }}
+        </span>
+      </div>
+      <div class="mt-1.5 flex items-center gap-2">
+        <input
+          data-swap-input="from"
+          type="text"
+          inputmode="decimal"
+          :value="amount ? String(amount) : ''"
+          placeholder="0.00"
+          :aria-label="`Amount of ${fromToken.symbol} to pay`"
+          class="min-w-0 flex-1 bg-transparent text-2xl font-bold tabular-nums text-zinc-900 outline-none placeholder:text-zinc-300 dark:text-zinc-50 dark:placeholder:text-zinc-700"
+          @input="handleInput"
+        />
+        <button
+          type="button"
+          data-swap-token="from"
+          :aria-label="`Change pay token, ${fromToken.symbol}`"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+          @click="emit('select-token', 'from')"
+        >
+          <span
+            aria-hidden="true"
+            class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[9px] font-bold text-white"
+          >
+            {{ fromToken.symbol.slice(0, 1) }}
+          </span>
+          {{ fromToken.symbol }}
+          <UiIcon name="chevron-down" :size="12" />
+        </button>
+      </div>
+      <p v-if="fromToken.name" class="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">{{ fromToken.name }}</p>
+    </div>
+
+    <div class="relative flex justify-center">
+      <button
+        type="button"
+        data-swap-flip
+        aria-label="Flip swap direction"
+        class="absolute -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-sm transition-transform hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+        @click="emit('swap')"
+      >
+        <UiIcon name="arrow-down" :size="14" />
+      </button>
+    </div>
+
+    <div class="mt-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">You receive</span>
+      <div class="mt-1.5 flex items-center gap-2">
+        <output
+          data-swap-output
+          class="min-w-0 flex-1 truncate text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50"
+        >
+          {{ amount ? formatAmount(toAmount) : "0.00" }}
+        </output>
+        <button
+          type="button"
+          data-swap-token="to"
+          :aria-label="`Change receive token, ${toToken.symbol}`"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+          @click="emit('select-token', 'to')"
+        >
+          <span
+            aria-hidden="true"
+            class="flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 text-[9px] font-bold text-white"
+          >
+            {{ toToken.symbol.slice(0, 1) }}
+          </span>
+          {{ toToken.symbol }}
+          <UiIcon name="chevron-down" :size="12" />
+        </button>
+      </div>
+      <p v-if="toToken.name" class="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">{{ toToken.name }}</p>
+    </div>
+
+    <div v-if="sources.length" data-swap-sources class="mt-3 flex flex-wrap items-center gap-1.5">
+      <span class="text-[10px] font-medium text-zinc-400 dark:text-zinc-500">Pay from</span>
+      <button
+        v-for="source in sources"
+        :key="source.id"
+        type="button"
+        :data-swap-source="source.id"
+        :aria-pressed="Boolean(source.checked)"
+        class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium transition-colors"
+        :class="source.checked
+          ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400/60 dark:bg-blue-950/40 dark:text-blue-300'
+          : 'border-zinc-200 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800'"
+        @click="emit('source-change', source.id, !source.checked)"
+      >
+        <span
+          aria-hidden="true"
+          class="flex h-3 w-3 items-center justify-center rounded-[3px] border"
+          :class="source.checked ? 'border-blue-500 bg-blue-500 text-white' : 'border-zinc-300 dark:border-zinc-600'"
+        >
+          <UiIcon v-if="source.checked" name="check" :size="9" />
+        </span>
+        {{ source.label }}
+      </button>
+    </div>
+
+    <dl class="mt-3 space-y-1.5 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+      <div class="flex items-center justify-between">
+        <dt class="text-[11px] text-zinc-500 dark:text-zinc-400">Rate</dt>
+        <dd data-swap-rate class="text-[11px] font-medium tabular-nums text-zinc-700 dark:text-zinc-200">
+          1 {{ fromToken.symbol }} = {{ formatAmount(rate, 2) }} {{ toToken.symbol }}
+        </dd>
+      </div>
+      <div class="flex items-center justify-between">
+        <dt class="text-[11px] text-zinc-500 dark:text-zinc-400">Fee ({{ feePercent }}%)</dt>
+        <dd data-swap-fee class="text-[11px] font-medium tabular-nums text-zinc-700 dark:text-zinc-200">
+          {{ formatAmount(feeAmount, 4) }} {{ toToken.symbol }}
+        </dd>
+      </div>
+    </dl>
+
+    <button
+      type="button"
+      data-swap-submit
+      class="mt-3 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+      @click="submit"
+    >
+      {{ ctaLabel }}
+    </button>
+  </section>
+</template>
+
+<script lang="ts">
+export default { name: "TokenSwapPanel" };
+</script>
 ```
 
 ## vue\ToolApprovalCard.vue
@@ -71381,6 +73763,246 @@ if (typeof customElements !== 'undefined' && !customElements.get('addon-picker')
 }
 
 export default AddonPickerElement;
+```
+
+## vanilla\AffordabilityCalculator.js
+
+```js
+/**
+ * AffordabilityCalculator - Vanilla Web Component
+ * Usage: <affordability-calculator down-payment="100000" annual-income="120000"></affordability-calculator>
+ * Attributes: title, down-payment, annual-income, monthly-debt, interest-rate,
+ *   term-years, dti-ratio, currency, disclaimer, primary-label, secondary-label, surface-class
+ * Events: change {downPayment, estimate}, edit, primary {estimate}, secondary {estimate}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const formatMoney = (value, currency) => {
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(value);
+  } catch {
+    return `$${Math.round(value).toLocaleString('en-US')}`;
+  }
+};
+
+const computeEstimate = (downPayment, annualIncome, monthlyDebt, interestRate, termYears, dtiRatio) => {
+  const down = Math.max(0, Number.isFinite(downPayment) ? downPayment : 0);
+  const income = Math.max(0, Number.isFinite(annualIncome) ? annualIncome : 0);
+  const debt = Math.max(0, Number.isFinite(monthlyDebt) ? monthlyDebt : 0);
+  const months = Math.max(1, Math.round(termYears * 12));
+  const monthlyRate = Math.max(0, interestRate) / 1200;
+  const maxPayment = Math.max(0, (income / 12) * dtiRatio - debt);
+  const loanAmount =
+    monthlyRate === 0
+      ? maxPayment * months
+      : (maxPayment * (1 - Math.pow(1 + monthlyRate, -months))) / monthlyRate;
+  const maxHomePrice = down + loanAmount;
+  return {
+    maxHomePrice: Math.round(maxHomePrice),
+    maxPayment: Math.round(maxPayment),
+    loanAmount: Math.round(loanAmount),
+    downPayment: Math.round(down),
+    downPercent: maxHomePrice > 0 ? Math.round((down / maxHomePrice) * 100) : 0,
+  };
+};
+
+export class AffordabilityCalculatorElement extends HTMLElement {
+  static get observedAttributes() {
+    return [
+      'title',
+      'down-payment',
+      'annual-income',
+      'monthly-debt',
+      'interest-rate',
+      'term-years',
+      'dti-ratio',
+      'currency',
+      'disclaimer',
+      'primary-label',
+      'secondary-label',
+      'surface-class',
+    ];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get config() {
+    return {
+      title: this.getAttribute('title') || 'Home affordability',
+      downPayment: numberAttr(this, 'down-payment') ?? 100000,
+      annualIncome: numberAttr(this, 'annual-income') ?? 120000,
+      monthlyDebt: numberAttr(this, 'monthly-debt') ?? 500,
+      interestRate: numberAttr(this, 'interest-rate') ?? 6.5,
+      termYears: numberAttr(this, 'term-years') ?? 30,
+      dtiRatio: numberAttr(this, 'dti-ratio') ?? 0.36,
+      currency: this.getAttribute('currency') || 'USD',
+      disclaimer: this.getAttribute('disclaimer') || 'Estimates only. A lender will verify income, credit and assets.',
+      primaryLabel: this.getAttribute('primary-label') || 'Get pre-qualified',
+      secondaryLabel: this.getAttribute('secondary-label') || 'Save preferences',
+      surface: this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950',
+    };
+  }
+
+  _estimate(downPayment) {
+    const cfg = this.config;
+    return computeEstimate(downPayment, cfg.annualIncome, cfg.monthlyDebt, cfg.interestRate, cfg.termYears, cfg.dtiRatio);
+  }
+
+  _sync(downPayment) {
+    const cfg = this.config;
+    const value = this._estimate(downPayment);
+    const price = this.querySelector('[data-affordability-row="max-home-price"] dd');
+    const payment = this.querySelector('[data-affordability-row="max-payment"] dd');
+    const loan = this.querySelector('[data-affordability-row="loan-amount"] dd');
+    const downRow = this.querySelector('[data-affordability-row="down-percent"] dd');
+    if (price) price.textContent = formatMoney(value.maxHomePrice, cfg.currency);
+    if (payment) payment.textContent = `${formatMoney(value.maxPayment, cfg.currency)}/mo`;
+    if (loan) loan.textContent = formatMoney(value.loanAmount, cfg.currency);
+    if (downRow) downRow.textContent = `${formatMoney(value.downPayment, cfg.currency)} · ${value.downPercent}%`;
+    return value;
+  }
+
+  render() {
+    const cfg = this.config;
+    this._applyHostClass('block w-full');
+    const estimate = this._estimate(cfg.downPayment);
+    const symbol = cfg.currency === 'USD' ? '$' : escapeAttribute(cfg.currency);
+
+    const row = (key, label, value, strong) => `<div data-affordability-row="${key}" class="flex items-baseline justify-between gap-3 py-2">
+      <dt class="text-[12px] text-zinc-500 dark:text-zinc-400">${escapeAttribute(label)}</dt>
+      <dd class="text-right tabular-nums ${
+        strong ? 'text-[15px] font-bold text-zinc-900 dark:text-zinc-50' : 'text-[12px] font-semibold text-zinc-700 dark:text-zinc-200'
+      }">${escapeAttribute(value)}</dd>
+    </div>`;
+
+    this.innerHTML = `<div data-affordability class="rounded-2xl border border-zinc-200 ${cfg.surface} p-5 dark:border-zinc-800">
+      <header class="flex items-start justify-between gap-3">
+        <div>
+          <h3 data-affordability-title class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+            cfg.title
+          )}</h3>
+          <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">Based on your income, debts and ${cfg.interestRate}% rate over ${
+      cfg.termYears
+    } years</p>
+        </div>
+        <button type="button" data-affordability-edit class="inline-flex shrink-0 items-center gap-1 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h4m4 0h8M4 16h8m4 0h4M8 6v4m8 4v4" stroke-linecap="round" /></svg>
+          Edit
+        </button>
+      </header>
+
+      <label class="mt-4 block">
+        <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Down payment</span>
+        <span class="mt-1 flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-900">
+          <span aria-hidden="true" class="text-[13px] font-semibold text-zinc-400 dark:text-zinc-500">${symbol}</span>
+          <input data-affordability-input type="text" inputmode="numeric" value="${estimate.downPayment.toLocaleString(
+            'en-US'
+          )}" aria-label="Down payment" class="w-full bg-transparent text-[15px] font-semibold tabular-nums text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-zinc-50" />
+        </span>
+      </label>
+
+      <div class="mt-4 rounded-xl border border-zinc-100 bg-zinc-50/60 px-3.5 py-1 dark:border-zinc-800 dark:bg-zinc-900/50">
+        <div class="flex items-center justify-between py-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">What you could afford</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/50 dark:text-blue-300">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8M14 7h7v7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            ${Math.round(cfg.dtiRatio * 100)}% DTI
+          </span>
+        </div>
+        <dl data-affordability-results class="divide-y divide-zinc-100 dark:divide-zinc-800">
+          ${row('max-home-price', 'Max home price', formatMoney(estimate.maxHomePrice, cfg.currency), true)}
+          ${row('max-payment', 'Max monthly payment', `${formatMoney(estimate.maxPayment, cfg.currency)}/mo`, false)}
+          ${row('loan-amount', 'Estimated loan', formatMoney(estimate.loanAmount, cfg.currency), false)}
+          ${row('down-percent', 'Down payment', `${formatMoney(estimate.downPayment, cfg.currency)} · ${estimate.downPercent}%`, false)}
+        </dl>
+      </div>
+
+      <div class="mt-4 grid gap-2 sm:grid-cols-2">
+        <button type="button" data-affordability-primary class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950">
+          ${escapeAttribute(cfg.primaryLabel)}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <button type="button" data-affordability-secondary class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2.5 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">
+          ${escapeAttribute(cfg.secondaryLabel)}
+        </button>
+      </div>
+
+      <p data-affordability-disclaimer class="mt-3 text-center text-[10px] leading-4 text-zinc-400 dark:text-zinc-500">${escapeAttribute(
+        cfg.disclaimer
+      )}</p>
+    </div>`;
+
+    const input = this.querySelector('[data-affordability-input]');
+    if (input) {
+      input.addEventListener('input', () => {
+        const down = Math.max(0, Number(String(input.value).replace(/[^\d.]/g, '')) || 0);
+        const value = this._sync(down);
+        this.dispatchEvent(new CustomEvent('change', { detail: { downPayment: down, estimate: value }, bubbles: true }));
+      });
+      input.addEventListener('blur', () => {
+        const down = Math.max(0, Number(String(input.value).replace(/[^\d.]/g, '')) || 0);
+        input.value = down.toLocaleString('en-US');
+        this._sync(down);
+      });
+    }
+
+    const edit = this.querySelector('[data-affordability-edit]');
+    if (edit) edit.addEventListener('click', () => this.dispatchEvent(new CustomEvent('edit', { bubbles: true })));
+
+    const primary = this.querySelector('[data-affordability-primary]');
+    if (primary) {
+      primary.addEventListener('click', () => {
+        const down = Math.max(0, Number(String(input?.value || cfg.downPayment).replace(/[^\d.]/g, '')) || 0);
+        this.dispatchEvent(new CustomEvent('primary', { detail: { estimate: this._estimate(down) }, bubbles: true }));
+      });
+    }
+
+    const secondary = this.querySelector('[data-affordability-secondary]');
+    if (secondary) {
+      secondary.addEventListener('click', () => {
+        const down = Math.max(0, Number(String(input?.value || cfg.downPayment).replace(/[^\d.]/g, '')) || 0);
+        this.dispatchEvent(new CustomEvent('secondary', { detail: { estimate: this._estimate(down) }, bubbles: true }));
+      });
+    }
+  }
+}
+
+if (!customElements.get('affordability-calculator')) {
+  customElements.define('affordability-calculator', AffordabilityCalculatorElement);
+}
 ```
 
 ## vanilla\AgentBuilderCard.js
@@ -90893,6 +93515,169 @@ if (typeof customElements !== "undefined" && !customElements.get("knowledge-draw
 }
 ```
 
+## vanilla\LeagueLeaderboard.js
+
+```js
+/**
+ * LeagueLeaderboard - Vanilla Web Component
+ * Usage: <league-leaderboard rows='[{"id":"1","name":"Ava","points":338}]'></league-leaderboard>
+ * Attributes: title, rows (JSON), promotion-count, demotion-count, qualifier-text, surface-class
+ * Events: select {row}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const MEDALS = ['text-amber-500', 'text-zinc-400', 'text-amber-700'];
+
+const initialOf = (name) => (String(name).trim().charAt(0) || '?').toUpperCase();
+
+export class LeagueLeaderboardElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['title', 'rows', 'promotion-count', 'demotion-count', 'qualifier-text', 'surface-class'];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get rows() {
+    const list = parseJson(this.getAttribute('rows'), []);
+    return Array.isArray(list) ? list.filter((row) => row && row.id && row.name) : [];
+  }
+
+  get promotionCount() {
+    return numberAttr(this, 'promotion-count') ?? 0;
+  }
+
+  get demotionCount() {
+    return numberAttr(this, 'demotion-count') ?? 0;
+  }
+
+  render() {
+    this._applyHostClass('block w-full');
+    const rows = this.rows;
+    const title = this.getAttribute('title') || 'League';
+    const qualifier = this.getAttribute('qualifier-text') || '';
+    const promote = this.promotionCount;
+    const demote = this.demotionCount;
+    const surface = this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950';
+
+    const itemsHtml = rows
+      .map((row, index) => {
+        const isYou = Boolean(row.you);
+        const zone = promote > 0 && index < promote ? 'promote' : demote > 0 && index >= rows.length - demote ? 'demote' : '';
+        return `<li data-league-row="${escapeAttribute(row.id)}"${
+          isYou ? ' data-league-you' : ''
+        } class="flex items-center gap-2.5 rounded-xl py-1.5 pl-1 pr-2 ${
+          isYou ? 'bg-emerald-50/70 dark:bg-emerald-950/30' : ''
+        }">
+          <span aria-hidden="true" class="w-6 shrink-0 text-center text-[13px] font-bold tabular-nums ${
+            index < 3 ? MEDALS[index] : 'text-zinc-400 dark:text-zinc-500'
+          }">${index + 1}</span>
+          ${
+            row.avatar
+              ? `<img src="${escapeAttribute(row.avatar)}" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-zinc-200 dark:ring-zinc-700" />`
+              : `<span aria-hidden="true" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[11px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300">${escapeAttribute(
+                  initialOf(row.name)
+                )}</span>`
+          }
+          <button type="button" data-league-name class="min-w-0 flex-1 truncate text-left text-[12px] font-medium ${
+            isYou ? 'font-semibold text-emerald-700 dark:text-emerald-300' : 'text-zinc-700 dark:text-zinc-200'
+          }">${escapeAttribute(row.name)}${
+            isYou ? ' <span class="ml-1 text-[9px] font-semibold text-emerald-500">You</span>' : ''
+          }</button>
+          <span data-league-points class="shrink-0 text-[11px] font-semibold tabular-nums text-zinc-400 dark:text-zinc-500">${Number(
+            row.points || 0
+          ).toLocaleString('en-US')} XP</span>
+          ${
+            zone === 'promote'
+              ? '<span data-league-zone="promote" class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">↑ Promote</span>'
+              : zone === 'demote'
+                ? '<span data-league-zone="demote" class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-500 dark:bg-rose-950/60 dark:text-rose-400">↓ Demo</span>'
+                : ''
+          }
+        </li>`;
+      })
+      .join('');
+
+    this.innerHTML = `<div data-league-leaderboard class="rounded-2xl border border-zinc-200 ${surface} p-4 dark:border-zinc-800">
+      <div class="flex items-center justify-between">
+        <h3 data-league-title class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+          title
+        )}</h3>
+        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z" stroke-linejoin="round" /></svg>Weekly</span>
+      </div>
+      ${
+        qualifier
+          ? `<p data-league-qualifier class="mt-2 rounded-xl bg-zinc-50 px-3 py-2 text-[11px] leading-4 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">${escapeAttribute(
+              qualifier
+            )}</p>`
+          : ''
+      }
+      <ol data-league-rows class="mt-3">${itemsHtml}</ol>
+      ${
+        promote > 0 || demote > 0
+          ? `<p data-league-legend class="mt-2 border-t border-zinc-100 pt-2 text-[10px] leading-4 text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">${
+              promote > 0 ? `<span class="text-emerald-500">↑ top ${promote}</span>` : ''
+            }${promote > 0 && demote > 0 ? ' · ' : ''}${
+              demote > 0 ? `<span class="text-rose-400">↓ bottom ${demote}</span>` : ''
+            } move after the weekly reset.</p>`
+          : ''
+      }
+    </div>`;
+
+    this.querySelectorAll('[data-league-name]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const rowEl = button.closest('[data-league-row]');
+        const id = rowEl ? rowEl.getAttribute('data-league-row') : '';
+        const row = rows.find((item) => String(item.id) === id);
+        if (row) this.dispatchEvent(new CustomEvent('select', { detail: { row }, bubbles: true }));
+      });
+    });
+  }
+}
+
+if (!customElements.get('league-leaderboard')) {
+  customElements.define('league-leaderboard', LeagueLeaderboardElement);
+}
+```
+
 ## vanilla\LiquidGlass.js
 
 ```js
@@ -91087,6 +93872,229 @@ if (typeof window !== "undefined" && !customElements.get("liquid-glass")) {
 }
 
 export { LiquidGlass };
+```
+
+## vanilla\LiveScoreboard.js
+
+```js
+/**
+ * LiveScoreboard - Vanilla Web Component
+ * Usage: <live-scoreboard home='{"name":"Arsenal"}' away='{"name":"Chelsea"}' home-score="2" away-score="0"></live-scoreboard>
+ * Attributes: home (JSON), away (JSON), home-score, away-score, clock, period, status,
+ *   competition, events (JSON), venue, empty-text, surface-class
+ * Events: event-click {event}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const STATUS_META = {
+  live: {
+    label: 'Live',
+    pill: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
+    dot: 'bg-rose-500',
+    pulse: true,
+  },
+  paused: {
+    label: 'Half-time',
+    pill: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
+    dot: 'bg-amber-500',
+    pulse: false,
+  },
+  final: {
+    label: 'Final',
+    pill: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+    dot: 'bg-zinc-400',
+    pulse: false,
+  },
+  scheduled: {
+    label: 'Scheduled',
+    pill: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300',
+    dot: 'bg-blue-500',
+    pulse: false,
+  },
+};
+
+const teamInitials = (team) =>
+  team.short ||
+  String(team.name || '')
+    .split(/\s+/)
+    .map((part) => part.charAt(0))
+    .join('')
+    .slice(0, 3)
+    .toUpperCase();
+
+export class LiveScoreboardElement extends HTMLElement {
+  static get observedAttributes() {
+    return [
+      'home',
+      'away',
+      'home-score',
+      'away-score',
+      'clock',
+      'period',
+      'status',
+      'competition',
+      'events',
+      'venue',
+      'empty-text',
+      'surface-class',
+    ];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get home() {
+    const team = parseJson(this.getAttribute('home'), null);
+    return team && team.name ? team : { name: 'Home' };
+  }
+
+  get away() {
+    const team = parseJson(this.getAttribute('away'), null);
+    return team && team.name ? team : { name: 'Away' };
+  }
+
+  get events() {
+    const list = parseJson(this.getAttribute('events'), []);
+    return Array.isArray(list) ? list.filter((item) => item && item.id) : [];
+  }
+
+  render() {
+    this._applyHostClass('block w-full');
+    const home = this.home;
+    const away = this.away;
+    const homeScore = numberAttr(this, 'home-score') ?? 0;
+    const awayScore = numberAttr(this, 'away-score') ?? 0;
+    const clock = this.getAttribute('clock') || '';
+    const period = this.getAttribute('period') || '';
+    const status = STATUS_META[this.getAttribute('status')] ? this.getAttribute('status') : 'live';
+    const meta = STATUS_META[status];
+    const competition = this.getAttribute('competition') || 'Match centre';
+    const venue = this.getAttribute('venue') || '';
+    const emptyText = this.getAttribute('empty-text') || 'No match events yet.';
+    const surface = this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950';
+    const events = this.events;
+    const clockLine = [clock, period].filter(Boolean).join(' · ');
+
+    const badge = (team, fallbackColor, align) => `<div class="flex min-w-0 flex-1 flex-col items-center gap-1.5 ${
+      align === 'right' ? 'sm:items-end' : 'sm:items-start'
+    }">
+      <span aria-hidden="true" class="flex h-11 w-11 items-center justify-center rounded-full text-[12px] font-bold text-white shadow-sm" style="background-color:${escapeAttribute(
+        team.color || fallbackColor
+      )}">${escapeAttribute(teamInitials(team))}</span>
+      <span class="max-w-full truncate text-center text-[12px] font-semibold text-zinc-800 dark:text-zinc-100 ${
+        align === 'right' ? 'sm:text-right' : 'sm:text-left'
+      }">${escapeAttribute(team.name)}</span>
+    </div>`;
+
+    const eventsHtml = events.length
+      ? `<ol data-score-events class="max-h-52 overflow-y-auto px-2 py-2">${events
+          .map((item) => {
+            const tone =
+              item.team === 'home' ? 'bg-blue-500' : item.team === 'away' ? 'bg-rose-500' : 'bg-zinc-300 dark:bg-zinc-600';
+            return `<li><button type="button" data-score-event="${escapeAttribute(
+              item.id
+            )}" class="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900">
+              <span data-score-minute class="w-9 shrink-0 pt-0.5 text-right text-[10px] font-semibold tabular-nums text-zinc-400 dark:text-zinc-500">${escapeAttribute(
+                item.minute || ''
+              )}</span>
+              <span aria-hidden="true" class="mt-1 h-2 w-2 shrink-0 rounded-full ${tone}"></span>
+              <span class="min-w-0 flex-1 text-[11px] leading-4 text-zinc-600 dark:text-zinc-300">${escapeAttribute(
+                item.text || ''
+              )}</span>
+            </button></li>`;
+          })
+          .join('')}</ol>`
+      : `<p data-score-empty class="px-4 py-4 text-[11px] text-zinc-400 dark:text-zinc-500">${escapeAttribute(emptyText)}</p>`;
+
+    this.innerHTML = `<div data-live-scoreboard class="overflow-hidden rounded-2xl border border-zinc-200 ${surface} dark:border-zinc-800" data-score-status="${status}">
+      <header class="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-2.5 dark:border-zinc-800">
+        <span data-score-competition class="truncate text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">${escapeAttribute(
+          competition
+        )}</span>
+        <span data-score-status class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+          meta.pill
+        }"><span aria-hidden="true" class="h-1.5 w-1.5 rounded-full ${meta.dot} ${meta.pulse ? 'animate-pulse' : ''}"></span>${
+          meta.label
+        }</span>
+      </header>
+
+      <div data-score-board class="flex items-center gap-3 px-4 py-4">
+        ${badge(home, '#2563eb', 'left')}
+        <div class="shrink-0 text-center">
+          <p data-score-line class="text-4xl font-bold leading-none tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">${homeScore}<span class="mx-1.5 text-zinc-300 dark:text-zinc-600">–</span>${awayScore}</p>
+          ${clockLine ? `<p data-score-clock class="mt-1.5 text-[11px] font-medium tabular-nums text-zinc-500 dark:text-zinc-400">${escapeAttribute(clockLine)}</p>` : ''}
+        </div>
+        ${badge(away, '#e11d48', 'right')}
+      </div>
+
+      <div class="border-t border-zinc-100 dark:border-zinc-800">
+        <div class="flex items-center gap-1.5 px-4 pt-2.5">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-zinc-400" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3" /></svg>
+          <span class="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">Match feed</span>
+        </div>
+        ${eventsHtml}
+      </div>
+
+      ${
+        venue
+          ? `<footer data-score-venue class="border-t border-zinc-100 px-4 py-2 text-[10px] text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">${escapeAttribute(
+              venue
+            )}</footer>`
+          : ''
+      }
+    </div>`;
+
+    this.querySelectorAll('[data-score-event]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.getAttribute('data-score-event');
+        const item = events.find((entry) => String(entry.id) === id);
+        if (item) this.dispatchEvent(new CustomEvent('event-click', { detail: { event: item }, bubbles: true }));
+      });
+    });
+  }
+}
+
+if (!customElements.get('live-scoreboard')) {
+  customElements.define('live-scoreboard', LiveScoreboardElement);
+}
 ```
 
 ## vanilla\LiveTailLogConsole.js
@@ -100933,6 +103941,182 @@ if (typeof customElements !== 'undefined' && !customElements.get('review-photo-g
 export default ReviewPhotoGalleryElement;
 ```
 
+## vanilla\RewardTrack.js
+
+```js
+/**
+ * RewardTrack - Vanilla Web Component
+ * Usage: <reward-track progress="7" target="14" rewards='[{"id":"1","label":"Chest","threshold":5}]'></reward-track>
+ * Attributes: title, subtitle, progress, target, rewards (JSON), claim-label, claimed-label, surface-class
+ * Events: claim {reward}, select {reward}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const formatInt = (value) => Number(value || 0).toLocaleString('en-US');
+
+export class RewardTrackElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['title', 'subtitle', 'progress', 'target', 'rewards', 'claim-label', 'claimed-label', 'surface-class'];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get rewards() {
+    const list = parseJson(this.getAttribute('rewards'), []);
+    return Array.isArray(list) ? list.filter((reward) => reward && reward.id && reward.label) : [];
+  }
+
+  render() {
+    this._applyHostClass('block w-full');
+    const title = this.getAttribute('title') || 'Season pass';
+    const subtitle = this.getAttribute('subtitle') || '';
+    const progress = numberAttr(this, 'progress') ?? 0;
+    const target = Math.max(1, numberAttr(this, 'target') ?? 1);
+    const claimLabel = this.getAttribute('claim-label') || 'Claim';
+    const claimedLabel = this.getAttribute('claimed-label') || 'Claimed';
+    const surface = this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950';
+    const pct = Math.max(0, Math.min(100, Math.round((progress / target) * 100)));
+    const remaining = Math.max(0, target - progress);
+    const rewards = this.rewards.slice().sort((a, b) => a.threshold - b.threshold);
+
+    const items = rewards
+      .map((reward) => {
+        const claimed = Boolean(reward.claimed);
+        const unlocked = progress >= Number(reward.threshold || 0);
+        const state = claimed ? 'claimed' : unlocked ? 'unlocked' : 'locked';
+        return `<li data-reward-item="${escapeAttribute(reward.id)}" data-reward-state="${state}" class="flex items-center gap-2.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900">
+          <span aria-hidden="true" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+            claimed
+              ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
+              : unlocked
+                ? 'bg-violet-100 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300'
+                : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500'
+          }">${
+            claimed
+              ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+              : unlocked
+                ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" stroke-linejoin="round" /></svg>'
+                : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>'
+          }</span>
+          <button type="button" data-reward-name class="min-w-0 flex-1 text-left">
+            <span class="block truncate text-[12px] font-medium ${
+              unlocked ? 'text-zinc-800 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500'
+            }">${escapeAttribute(reward.label)}</span>
+            <span class="mt-0.5 block truncate text-[10px] text-zinc-400 dark:text-zinc-500">${escapeAttribute(
+              reward.description || `${formatInt(reward.threshold)} XP`
+            )}</span>
+          </button>
+          ${
+            claimed
+              ? `<span data-reward-claimed class="shrink-0 text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">${escapeAttribute(
+                  claimedLabel
+                )}</span>`
+              : unlocked
+                ? `<button type="button" data-reward-claim="${escapeAttribute(
+                    reward.id
+                  )}" class="shrink-0 rounded-full bg-violet-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950">${escapeAttribute(
+                    claimLabel
+                  )}</button>`
+                : `<span data-reward-threshold class="shrink-0 text-[10px] font-medium tabular-nums text-zinc-400 dark:text-zinc-500">${formatInt(
+                    reward.threshold
+                  )} XP</span>`
+          }
+        </li>`;
+      })
+      .join('');
+
+    this.innerHTML = `<div data-reward-track class="rounded-2xl border border-zinc-200 ${surface} p-4 dark:border-zinc-800">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 data-reward-title class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+            title
+          )}</h3>
+          ${subtitle ? `<p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">${escapeAttribute(subtitle)}</p>` : ''}
+        </div>
+        <span data-reward-progress-label class="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-violet-600 dark:bg-violet-950/50 dark:text-violet-300">${formatInt(
+          progress
+        )} / ${formatInt(target)} XP</span>
+      </div>
+
+      <div class="mt-3">
+        <div data-reward-bar role="progressbar" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.min(
+          progress,
+          target
+        )}" aria-label="${escapeAttribute(title)} progress" class="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+          <span class="block h-full rounded-full bg-gradient-to-r from-violet-500 to-blue-500 transition-[width] duration-300" style="width:${pct}%"></span>
+        </div>
+        <div class="mt-1 flex justify-between text-[9px] font-medium tabular-nums text-zinc-400 dark:text-zinc-500">
+          <span>${pct}% complete</span>
+          <span>${formatInt(remaining)} XP to go</span>
+        </div>
+      </div>
+
+      <ol data-reward-list class="mt-3 space-y-1">${items}</ol>
+    </div>`;
+
+    this.querySelectorAll('[data-reward-name]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const item = button.closest('[data-reward-item]');
+        const id = item ? item.getAttribute('data-reward-item') : '';
+        const reward = rewards.find((entry) => String(entry.id) === id);
+        if (reward) this.dispatchEvent(new CustomEvent('select', { detail: { reward }, bubbles: true }));
+      });
+    });
+
+    this.querySelectorAll('[data-reward-claim]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.getAttribute('data-reward-claim') || '';
+        const reward = rewards.find((entry) => String(entry.id) === id);
+        if (reward) this.dispatchEvent(new CustomEvent('claim', { detail: { reward }, bubbles: true }));
+      });
+    });
+  }
+}
+
+if (!customElements.get('reward-track')) {
+  customElements.define('reward-track', RewardTrackElement);
+}
+```
+
 ## vanilla\RichToolbar.js
 
 ```js
@@ -106705,6 +109889,206 @@ if (typeof customElements !== 'undefined' && !customElements.get('success-toast'
 export default SuccessToastElement;
 ```
 
+## vanilla\SwipeDeck.js
+
+```js
+/**
+ * SwipeDeck - Vanilla Web Component
+ * Usage: <swipe-deck cards='[{"id":"1","name":"Ava","age":27}]'></swipe-deck>
+ * Attributes: cards (JSON), index, empty-text, pass-label, super-label, like-label, surface-class
+ * Events: swipe {card, direction}, action {action, card}, index-change {index}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const initialOf = (name) => (String(name).trim().charAt(0) || '?').toUpperCase();
+
+const ACTION_DIRECTION = { pass: 'left', like: 'right', superlike: 'up' };
+
+export class SwipeDeckElement extends HTMLElement {
+  static get observedAttributes() {
+    return ['cards', 'index', 'empty-text', 'pass-label', 'super-label', 'like-label', 'surface-class'];
+  }
+
+  connectedCallback() {
+    this._onKey = (event) => {
+      if (!this._currentCard()) return;
+      if (event.key === 'ArrowLeft') this.act('pass');
+      else if (event.key === 'ArrowRight') this.act('like');
+      else if (event.key === 'ArrowUp') this.act('superlike');
+    };
+    const view = this.ownerDocument && this.ownerDocument.defaultView;
+    if (view) view.addEventListener('keydown', this._onKey);
+    this.render();
+  }
+
+  disconnectedCallback() {
+    const view = this.ownerDocument && this.ownerDocument.defaultView;
+    if (this._onKey && view) view.removeEventListener('keydown', this._onKey);
+  }
+
+  attributeChangedCallback() {
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get cards() {
+    const list = parseJson(this.getAttribute('cards'), []);
+    return Array.isArray(list) ? list.filter((card) => card && card.id && card.name) : [];
+  }
+
+  get index() {
+    const cards = this.cards;
+    const controlled = numberAttr(this, 'index');
+    const raw = typeof controlled === 'number' ? controlled : typeof this._index === 'number' ? this._index : 0;
+    return Math.max(0, Math.min(raw, cards.length));
+  }
+
+  _currentCard() {
+    return this.cards[this.index];
+  }
+
+  act(action) {
+    const card = this._currentCard();
+    if (!card) return;
+    this.dispatchEvent(new CustomEvent('action', { detail: { action, card }, bubbles: true }));
+    this.dispatchEvent(new CustomEvent('swipe', { detail: { card, direction: ACTION_DIRECTION[action] }, bubbles: true }));
+    const next = this.index + 1;
+    this._index = next;
+    this.dispatchEvent(new CustomEvent('index-change', { detail: { index: next }, bubbles: true }));
+    this.render();
+  }
+
+  _cardArt(card) {
+    return card.image
+      ? `<img src="${escapeAttribute(card.image)}" alt="${escapeAttribute(
+          card.name
+        )}" draggable="false" class="h-full w-full object-cover" />`
+      : `<div class="flex h-full items-center justify-center bg-gradient-to-br from-blue-500 to-violet-600 text-6xl font-bold text-white/80">${escapeAttribute(
+          initialOf(card.name)
+        )}</div>`;
+  }
+
+  render() {
+    this._applyHostClass('block w-full');
+    const cards = this.cards;
+    const card = cards[this.index];
+    const behind = cards[this.index + 1];
+    const emptyText = this.getAttribute('empty-text') || "You're all caught up. Check back later for new profiles.";
+    const passLabel = this.getAttribute('pass-label') || 'Pass';
+    const superLabel = this.getAttribute('super-label') || 'Super like';
+    const likeLabel = this.getAttribute('like-label') || 'Like';
+
+    if (!card) {
+      this.innerHTML = `<section data-swipe-empty class="rounded-2xl border border-dashed border-zinc-200 bg-white p-8 text-center dark:border-zinc-700 dark:bg-zinc-950">
+        <span aria-hidden="true" class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0" /><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.87" /></svg>
+        </span>
+        <p class="mt-3 text-[13px] font-medium text-zinc-600 dark:text-zinc-300">${escapeAttribute(emptyText)}</p>
+      </section>`;
+      return;
+    }
+
+    const meta = Array.isArray(card.meta) && card.meta.length
+      ? `<div data-swipe-meta class="mt-2 flex flex-wrap gap-1">${card.meta
+          .map(
+            (tag) =>
+              `<span class="rounded-full bg-white/15 px-2 py-0.5 text-[9px] font-medium backdrop-blur">${escapeAttribute(tag)}</span>`
+          )
+          .join('')}</div>`
+      : '';
+
+    this.innerHTML = `<section data-swipe-deck class="select-none">
+      <div class="relative h-[380px]">
+        ${
+          behind
+            ? `<article aria-hidden="true" data-swipe-card-behind class="absolute inset-x-4 top-2 h-full origin-bottom scale-[0.96] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 opacity-70 dark:border-zinc-800 dark:bg-zinc-900">${this._cardArt(
+                behind
+              )}</article>`
+            : ''
+        }
+        <article data-swipe-card="${escapeAttribute(card.id)}" class="absolute inset-0 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          ${this._cardArt(card)}
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-16 text-white">
+            <p data-swipe-name class="flex items-center gap-1.5 text-xl font-bold tracking-tight">${escapeAttribute(card.name)}${
+              typeof card.age === 'number' ? `<span class="font-normal text-white/80">${card.age}</span>` : ''
+            }${
+              card.verified
+                ? `<span data-swipe-verified class="inline-flex items-center gap-0.5 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-medium backdrop-blur"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" /></svg>Verified</span>`
+                : ''
+            }</p>
+            ${card.subtitle ? `<p class="mt-0.5 text-[12px] text-white/80">${escapeAttribute(card.subtitle)}</p>` : ''}
+            ${card.bio ? `<p class="mt-1.5 line-clamp-2 text-[11px] leading-4 text-white/75">${escapeAttribute(card.bio)}</p>` : ''}
+            ${meta}
+          </div>
+        </article>
+      </div>
+
+      <div data-swipe-actions class="mt-4 flex items-center justify-center gap-3">
+        <button type="button" data-swipe-action="pass" aria-label="${escapeAttribute(passLabel)}" title="${escapeAttribute(
+          passLabel
+        )}" class="flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm transition-transform hover:scale-105 hover:text-rose-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round" /></svg>
+        </button>
+        <button type="button" data-swipe-action="superlike" aria-label="${escapeAttribute(superLabel)}" title="${escapeAttribute(
+          superLabel
+        )}" class="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-amber-500 shadow-sm transition-transform hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" /></svg>
+        </button>
+        <button type="button" data-swipe-action="like" aria-label="${escapeAttribute(likeLabel)}" title="${escapeAttribute(
+          likeLabel
+        )}" class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition-transform hover:scale-105 hover:bg-blue-700">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </div>
+
+      <p data-swipe-counter class="mt-2 text-center text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">${
+        this.index + 1
+      } / ${cards.length}</p>
+    </section>`;
+
+    this.querySelectorAll('[data-swipe-action]').forEach((button) => {
+      button.addEventListener('click', () => this.act(button.getAttribute('data-swipe-action') || 'pass'));
+    });
+  }
+}
+
+if (!customElements.get('swipe-deck')) {
+  customElements.define('swipe-deck', SwipeDeckElement);
+}
+```
+
 ## vanilla\SystemPromptEditor.js
 
 ```js
@@ -109259,6 +112643,300 @@ if (typeof customElements !== 'undefined' && !customElements.get('token-cost-bre
 }
 
 export default TokenCostBreakdownElement;
+```
+
+## vanilla\TokenSwapPanel.js
+
+```js
+/**
+ * TokenSwapPanel - Vanilla Web Component
+ * Usage: <token-swap-panel from-symbol="ETH" to-symbol="USDC" rate="3245.5"></token-swap-panel>
+ * Attributes: from-symbol, from-name, to-symbol, to-name, rate, fee-percent,
+ *   from-amount, balance, sources (JSON), title, cta-label, surface-class
+ * Events: change {fromAmount, toAmount}, select-token {side}, swap,
+ *   submit {fromAmount, toAmount, rate}, source-change {id, checked}
+ */
+const escapeAttribute = (value) =>
+  String(value).replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char]));
+
+const parseJson = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const numberAttr = (el, name) => {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const formatAmount = (value, maxDigits = 6) =>
+  Number.isFinite(value) ? value.toLocaleString('en-US', { maximumFractionDigits: maxDigits }) : '0';
+
+export class TokenSwapPanelElement extends HTMLElement {
+  static get observedAttributes() {
+    return [
+      'from-symbol',
+      'from-name',
+      'to-symbol',
+      'to-name',
+      'rate',
+      'fee-percent',
+      'from-amount',
+      'balance',
+      'sources',
+      'title',
+      'cta-label',
+      'surface-class',
+    ];
+  }
+
+  constructor() {
+    super();
+    this._sources = [];
+  }
+
+  connectedCallback() {
+    this.render();
+  }
+
+  attributeChangedCallback(name) {
+    if (name === 'sources') this._sources = [];
+    this.render();
+  }
+
+  _applyHostClass(hostClass) {
+    const prev = this._appliedLayout || '';
+    let user = this.className || '';
+    if (prev && user.startsWith(prev)) user = user.slice(prev.length).trim();
+    this._appliedLayout = hostClass;
+    const next = `${hostClass}${user ? ` ${user}` : ''}`;
+    if (this.className !== next) this.className = next;
+  }
+
+  get config() {
+    return {
+      fromSymbol: this.getAttribute('from-symbol') || 'ETH',
+      fromName: this.getAttribute('from-name') ?? 'Ethereum',
+      toSymbol: this.getAttribute('to-symbol') || 'USDC',
+      toName: this.getAttribute('to-name') ?? 'USD Coin',
+      rate: numberAttr(this, 'rate') ?? 3245.5,
+      feePercent: numberAttr(this, 'fee-percent') ?? 0.1,
+      fromAmount: numberAttr(this, 'from-amount') ?? 0,
+      balance: numberAttr(this, 'balance'),
+      title: this.getAttribute('title') || 'Swap',
+      ctaLabel: this.getAttribute('cta-label') || 'Review swap',
+      surface: this.getAttribute('surface-class') || 'bg-white dark:bg-zinc-950',
+    };
+  }
+
+  get sources() {
+    if (!this._sources.length) {
+      const list = parseJson(this.getAttribute('sources'), []);
+      this._sources = Array.isArray(list)
+        ? list.filter((source) => source && source.id).map((source) => ({
+            id: String(source.id),
+            label: String(source.label ?? source.id),
+            checked: Boolean(source.checked),
+          }))
+        : [];
+    }
+    return this._sources;
+  }
+
+  _currentAmount() {
+    const input = this.querySelector('[data-swap-input="from"]');
+    if (input) return Math.max(0, Number(String(input.value).replace(/[^\d.]/g, '')) || 0);
+    return typeof this._amount === 'number' ? this._amount : this.config.fromAmount;
+  }
+
+  _to(amount) {
+    const cfg = this.config;
+    return Math.max(0, amount) * Math.max(0, cfg.rate) * (1 - Math.max(0, cfg.feePercent) / 100);
+  }
+
+  _sync(amount) {
+    const cfg = this.config;
+    const out = this.querySelector('[data-swap-output]');
+    const fee = this.querySelector('[data-swap-fee]');
+    if (out) out.textContent = amount ? formatAmount(this._to(amount)) : '0.00';
+    if (fee) fee.textContent = `${formatAmount(Math.max(0, amount) * Math.max(0, cfg.rate) * (Math.max(0, cfg.feePercent) / 100), 4)} ${cfg.toSymbol}`;
+    return this._to(amount);
+  }
+
+  render() {
+    const cfg = this.config;
+    this._applyHostClass('block w-full');
+    const amount = typeof this._amount === 'number' ? this._amount : cfg.fromAmount;
+    const to = this._to(amount);
+    const feeAmount = Math.max(0, amount) * Math.max(0, cfg.rate) * (Math.max(0, cfg.feePercent) / 100);
+    const sources = this.sources;
+
+    this.innerHTML = `<div data-token-swap class="rounded-2xl border border-zinc-200 ${cfg.surface} p-4 dark:border-zinc-800">
+      <header class="flex items-center justify-between">
+        <h3 data-swap-title class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">${escapeAttribute(
+          cfg.title
+        )}</h3>
+        <span data-swap-fee-badge class="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium tabular-nums text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">${
+          cfg.feePercent
+        }% fee</span>
+      </header>
+
+      <div class="mt-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/50">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">You pay</span>
+          ${
+            typeof cfg.balance === 'number'
+              ? `<span data-swap-balance class="text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">Balance ${formatAmount(
+                  cfg.balance,
+                  2
+                )} ${escapeAttribute(cfg.fromSymbol)}</span>`
+              : ''
+          }
+        </div>
+        <div class="mt-1.5 flex items-center gap-2">
+          <input data-swap-input="from" type="text" inputmode="decimal" value="${amount ? escapeAttribute(amount) : ''}" placeholder="0.00" aria-label="Amount of ${escapeAttribute(
+      cfg.fromSymbol
+    )} to pay" class="min-w-0 flex-1 bg-transparent text-2xl font-bold tabular-nums text-zinc-900 outline-none placeholder:text-zinc-300 dark:text-zinc-50 dark:placeholder:text-zinc-700" />
+          <button type="button" data-swap-token="from" aria-label="Change pay token, ${escapeAttribute(
+            cfg.fromSymbol
+          )}" class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800">
+            <span aria-hidden="true" class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[9px] font-bold text-white">${escapeAttribute(
+              cfg.fromSymbol.slice(0, 1)
+            )}</span>
+            ${escapeAttribute(cfg.fromSymbol)}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+        ${cfg.fromName ? `<p class="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">${escapeAttribute(cfg.fromName)}</p>` : ''}
+      </div>
+
+      <div class="relative flex justify-center">
+        <button type="button" data-swap-flip aria-label="Flip swap direction" class="absolute -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-sm transition-transform hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </div>
+
+      <div class="mt-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/50">
+        <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">You receive</span>
+        <div class="mt-1.5 flex items-center gap-2">
+          <output data-swap-output class="min-w-0 flex-1 truncate text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50">${
+            amount ? formatAmount(to) : '0.00'
+          }</output>
+          <button type="button" data-swap-token="to" aria-label="Change receive token, ${escapeAttribute(
+            cfg.toSymbol
+          )}" class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800">
+            <span aria-hidden="true" class="flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 text-[9px] font-bold text-white">${escapeAttribute(
+              cfg.toSymbol.slice(0, 1)
+            )}</span>
+            ${escapeAttribute(cfg.toSymbol)}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+        ${cfg.toName ? `<p class="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">${escapeAttribute(cfg.toName)}</p>` : ''}
+      </div>
+
+      ${
+        sources.length
+          ? `<div data-swap-sources class="mt-3 flex flex-wrap items-center gap-1.5">
+        <span class="text-[10px] font-medium text-zinc-400 dark:text-zinc-500">Pay from</span>
+        ${sources
+          .map(
+            (source) => `<button type="button" data-swap-source="${escapeAttribute(source.id)}" aria-pressed="${
+              source.checked
+            }" class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium transition-colors ${
+              source.checked
+                ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400/60 dark:bg-blue-950/40 dark:text-blue-300'
+                : 'border-zinc-200 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800'
+            }"><span aria-hidden="true" class="flex h-3 w-3 items-center justify-center rounded-[3px] border ${
+              source.checked ? 'border-blue-500 bg-blue-500 text-white' : 'border-zinc-300 dark:border-zinc-600'
+            }">${
+              source.checked
+                ? '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+                : ''
+            }</span>${escapeAttribute(source.label)}</button>`
+          )
+          .join('')}
+      </div>`
+          : ''
+      }
+
+      <dl class="mt-3 space-y-1.5 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+        <div class="flex items-center justify-between">
+          <dt class="text-[11px] text-zinc-500 dark:text-zinc-400">Rate</dt>
+          <dd data-swap-rate class="text-[11px] font-medium tabular-nums text-zinc-700 dark:text-zinc-200">1 ${escapeAttribute(
+            cfg.fromSymbol
+          )} = ${formatAmount(cfg.rate, 2)} ${escapeAttribute(cfg.toSymbol)}</dd>
+        </div>
+        <div class="flex items-center justify-between">
+          <dt class="text-[11px] text-zinc-500 dark:text-zinc-400">Fee (${cfg.feePercent}%)</dt>
+          <dd data-swap-fee class="text-[11px] font-medium tabular-nums text-zinc-700 dark:text-zinc-200">${formatAmount(
+            feeAmount,
+            4
+          )} ${escapeAttribute(cfg.toSymbol)}</dd>
+        </div>
+      </dl>
+
+      <button type="button" data-swap-submit class="mt-3 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950">${escapeAttribute(
+        cfg.ctaLabel
+      )}</button>
+    </div>`;
+
+    const input = this.querySelector('[data-swap-input="from"]');
+    if (input) {
+      input.addEventListener('input', () => {
+        this._amount = Math.max(0, Number(String(input.value).replace(/[^\d.]/g, '')) || 0);
+        const next = this._sync(this._amount);
+        this.dispatchEvent(new CustomEvent('change', { detail: { fromAmount: this._amount, toAmount: next }, bubbles: true }));
+      });
+    }
+
+    this.querySelectorAll('[data-swap-token]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const side = button.getAttribute('data-swap-token') === 'to' ? 'to' : 'from';
+        this.dispatchEvent(new CustomEvent('select-token', { detail: { side }, bubbles: true }));
+      });
+    });
+
+    const flip = this.querySelector('[data-swap-flip]');
+    if (flip) flip.addEventListener('click', () => this.dispatchEvent(new CustomEvent('swap', { bubbles: true })));
+
+    this.querySelectorAll('[data-swap-source]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.getAttribute('data-swap-source') || '';
+        const source = this.sources.find((item) => item.id === id);
+        this._amount = this._currentAmount();
+        if (source) source.checked = !source.checked;
+        this.dispatchEvent(new CustomEvent('source-change', { detail: { id, checked: Boolean(source && source.checked) }, bubbles: true }));
+        this.render();
+      });
+    });
+
+    const submit = this.querySelector('[data-swap-submit]');
+    if (submit) {
+      submit.addEventListener('click', () => {
+        const current = this._currentAmount();
+        this.dispatchEvent(new CustomEvent('submit', { detail: { fromAmount: current, toAmount: this._to(current), rate: cfg.rate }, bubbles: true }));
+      });
+    }
+  }
+}
+
+if (!customElements.get('token-swap-panel')) {
+  customElements.define('token-swap-panel', TokenSwapPanelElement);
+}
 ```
 
 ## vanilla\ToolApprovalCard.js

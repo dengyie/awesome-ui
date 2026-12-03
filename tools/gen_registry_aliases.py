@@ -132,6 +132,12 @@ GROUPS = [
     (["weather radar", "radar timeline", "timeline scrubber", "radar playback"], ["天气雷达", "雷达回放", "时间轴", "时间轴拖动"], r"RadarTimelineScrubber"),
     (["habit tracker", "habit streak", "streak grid", "check-in grid", "contribution graph"], ["习惯打卡", "连续天数", "打卡热力图", "贡献图"], r"HabitStreakGrid"),
     (["stories", "story rail", "story rings", "instagram stories"], ["故事", "限时动态", "故事栏", "动态头像"], r"StoriesRail"),
+    (["affordability", "home affordability", "mortgage calculator", "dti calculator", "home buying budget"], ["房贷计算器", "购房能力", "月供计算", "首付", "可负担性"], r"AffordabilityCalculator"),
+    (["token swap", "swap", "crypto swap", "currency exchange"], ["代币兑换", "币币兑换", "兑换面板", "手续费", "汇率"], r"TokenSwapPanel"),
+    (["swipe deck", "swipe cards", "card deck", "tinder swipe"], ["滑动卡片", "卡片滑动", "左右滑动", "配对卡片"], r"SwipeDeck"),
+    (["leaderboard", "league table", "ranking table", "league"], ["排行榜", "联赛榜单", "晋级区", "降级区", "排名"], r"LeagueLeaderboard"),
+    (["reward track", "season pass", "battle pass", "reward milestones"], ["奖励轨道", "通行证", "里程碑奖励", "领取奖励", "赛季进度"], r"RewardTrack"),
+    (["live score", "scoreboard", "match score", "game score"], ["比分板", "实时比分", "赛况", "赛事直播", "记分牌"], r"LiveScoreboard"),
 ]
 
 # Capability aliases: functional VERBS ("能排序的表格", "可拖拽的看板") are
